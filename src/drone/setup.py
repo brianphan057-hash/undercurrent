@@ -25,6 +25,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            "drone_node=drone.drone_node:main"
         ],
     },
 )
