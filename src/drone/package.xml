@@ -7,6 +7,7 @@
   <maintainer email="brianphan057@gmail.com">Brian Phan</maintainer>
   <license>Apache-2.0</license>
 
+  <exec_depend>std_msgs</exec_depend>
   <depend>rclpy</depend>
 
   <test_depend>ament_copyright</test_depend>

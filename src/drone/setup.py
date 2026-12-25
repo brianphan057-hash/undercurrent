@@ -25,7 +25,9 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            "drone_node=drone.drone_node:main"
+            "drone_node=drone.drone_node:main",
+            'publisher = drone.publisher:main',
+            'listener = drone.listener:main',
         ],
     },
 )
