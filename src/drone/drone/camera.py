@@ -1,0 +1,102 @@
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import Image
+from std_msgs.msg import Float32, String
+
+
+class CameraNode(Node):
+    """Manages optical camera capture, forward light bars, and tether duty cycling."""
+
+    def __init__(self) -> None:
+        super().__init__("camera")
+        self.declare_parameter("frame_id", "camera_optical_frame")
+        self.declare_parameter("tethered_fps", 15.0)
+        self.declare_parameter("untethered_fps", 5.0)
+        self.declare_parameter("stale_timeout_sec", 1.0)
+
+        self._frame_id = str(self.get_parameter("frame_id").value)
+        self._tethered_fps = float(self.get_parameter("tethered_fps").value)
+        self._untethered_fps = float(self.get_parameter("untethered_fps").value)
+        self._stale_timeout_sec = float(self.get_parameter("stale_timeout_sec").value)
+
+        self.tether_state = "ATTACHED"
+        self._last_frame_time = None
+        self._current_period = 0.0
+
+        latch_qos = QoSProfile(
+            depth=1,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL,
+        )
+
+        self.image_pub = self.create_publisher(Image, "/sensors/camera/image_raw", 10)
+        self.light_pub = self.create_publisher(Float32, "/lights/level", latch_qos)
+        self.status_pub = self.create_publisher(String, "/sensors/camera/status", latch_qos)
+        self.create_subscription(String, "/tether/state", self._on_tether_state, latch_qos)
+
+        self._timer = None
+        self._apply_rate_for_state()
+        self._health_timer = self.create_timer(0.5, self._publish_health)
+
+    def _on_tether_state(self, msg: String) -> None:
+        state = msg.data.strip().upper() or "ATTACHED"
+        if state != self.tether_state:
+            self.tether_state = state
+            self._apply_rate_for_state()
+
+    def _apply_rate_for_state(self) -> None:
+        detached = self.tether_state == "DETACHED"
+        fps = self._untethered_fps if detached else self._tethered_fps
+        period = 1.0 / max(fps, 0.5)
+
+        light_msg = Float32()
+        light_msg.data = 0.35 if detached else 1.0
+        self.light_pub.publish(light_msg)
+
+        if abs(period - self._current_period) < 1e-6 and self._timer is not None:
+            return
+        if self._timer is not None:
+            self._timer.cancel()
+        self._current_period = period
+        self._timer = self.create_timer(period, self._capture_and_publish)
+
+    def _read_frame(self) -> Image | None:
+        msg = Image()
+        msg.header.frame_id = self._frame_id
+        msg.encoding = "rgb8"
+        return msg
+
+    def _capture_and_publish(self) -> None:
+        msg = self._read_frame()
+        if msg is None:
+            return
+        now = self.get_clock().now()
+        msg.header.stamp = now.to_msg()
+        self._last_frame_time = now
+        self.image_pub.publish(msg)
+
+    def _publish_health(self) -> None:
+        now = self.get_clock().now()
+        if self._last_frame_time is None:
+            status = f"NO_FRAME|STATE={self.tether_state}"
+        else:
+            age = (now - self._last_frame_time).nanoseconds / 1e9
+            status = (
+                f"STALE:{age:.2f}s|STATE={self.tether_state}"
+                if age > self._stale_timeout_sec
+                else f"OK|STATE={self.tether_state}"
+            )
+        out = String()
+        out.data = status
+        self.status_pub.publish(out)
+
+
+def main(args=None) -> None:
+    rclpy.init(args=args)
+    node = CameraNode()
+    try:
+        rclpy.spin(node)
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
