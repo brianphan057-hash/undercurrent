@@ -34,6 +34,9 @@ setup(
             "sensors = drone.sensors:main",
             "thermal_monitoring = drone.thermal_monitoring:main",
             "tether_latch = drone.tether_latch:main",
+            "autonomy_node = drone.autonomy_node:main",
+            "camera = drone.camera:main",
+            "sonar = drone.camera:main",
         ],
     },
 )

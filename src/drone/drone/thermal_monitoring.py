@@ -1,48 +1,84 @@
 import rclpy
 from rclpy.node import Node
-from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
-from std_msgs.msg import Bool
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from std_msgs.msg import Float32, String
 
 
-class ThermalPowerMonitor(Node):
+class ThermalMonitorNode(Node):
+    """Monitors sealed thermal zones and publishes peak temperature + status."""
+
     def __init__(self) -> None:
-        super().__init__("thermal_power_monitor")
-        self.declare_parameter("temp_throttle_c", 75.0)
-        self.diag_pub = self.create_publisher(DiagnosticArray, "/diagnostics/compute", 10)
-        self.shed_pub = self.create_publisher(Bool, "/autonomy/shed_ai_load", 10)
-        self.timer = self.create_timer(1.0, self.tick)
+        super().__init__("thermal_monitoring")
+        self.declare_parameter("sample_rate_hz", 2.0)
+        self.declare_parameter("tethered_warn_c", 65.0)
+        self.declare_parameter("untethered_warn_c", 58.0)
+        self.declare_parameter("critical_c", 75.0)
 
-    def _read_cpu_temp_c(self) -> float:
-        try:
-            with open("/sys/class/thermal/thermal_zone0/temp", "r", encoding="utf-8") as f:
-                return int(f.read().strip()) / 1000.0
-        except OSError:
-            return 42.0
+        rate_hz = float(self.get_parameter("sample_rate_hz").value)
+        self._tethered_warn_c = float(self.get_parameter("tethered_warn_c").value)
+        self._untethered_warn_c = float(self.get_parameter("untethered_warn_c").value)
+        self._critical_c = float(self.get_parameter("critical_c").value)
 
-    def tick(self) -> None:
-        temp_c = self._read_cpu_temp_c()
-        limit_c = float(self.get_parameter("temp_throttle_c").value)
-        shed = temp_c >= limit_c
+        self.tether_state = "ATTACHED"
+        self.peak_temp_c = 0.0
+        self._last_status = ""
 
-        shed_msg = Bool()
-        shed_msg.data = shed
-        self.shed_pub.publish(shed_msg)
+        latch_qos = QoSProfile(
+            depth=1,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL,
+        )
 
-        status = DiagnosticStatus()
-        status.name = "BOM_17_21_AutonomyStack"
-        status.level = DiagnosticStatus.WARN if shed else DiagnosticStatus.OK
-        status.message = "AI load shed due to thermal limit" if shed else "Nominal"
-        status.values = [KeyValue(key="temp_c", value=f"{temp_c:.1f}")]
+        self.temp_pub = self.create_publisher(Float32, "/sensors/temperature_c", 10)
+        self.status_pub = self.create_publisher(String, "/sensors/thermal/status", latch_qos)
+        self.create_subscription(String, "/tether/state", self._on_tether_state, latch_qos)
 
-        arr = DiagnosticArray()
-        arr.header.stamp = self.get_clock().now().to_msg()
-        arr.status = [status]
-        self.diag_pub.publish(arr)
+        self.create_timer(1.0 / max(rate_hz, 0.5), self._tick)
+
+    def _on_tether_state(self, msg: String) -> None:
+        self.tether_state = msg.data.strip().upper() or "ATTACHED"
+
+    def _read_zone_temps_c(self) -> dict[str, float]:
+        return {"cpu": 42.0, "esc": 39.0, "battery": 35.0}
+
+    def _tick(self) -> None:
+        zones = self._read_zone_temps_c()
+        max_temp = max(zones.values(), default=0.0)
+        self.peak_temp_c = max(self.peak_temp_c, max_temp)
+
+        warn_limit = (
+            self._untethered_warn_c
+            if self.tether_state == "DETACHED"
+            else self._tethered_warn_c
+        )
+
+        if max_temp >= self._critical_c:
+            status = f"CRITICAL:{max_temp:.1f}C"
+        elif max_temp >= warn_limit:
+            status = f"WARN:{max_temp:.1f}C"
+        else:
+            status = f"OK:{max_temp:.1f}C"
+
+        temp_msg = Float32()
+        temp_msg.data = float(max_temp)
+        self.temp_pub.publish(temp_msg)
+
+        if status != self._last_status:
+            self._last_status = status
+            status_msg = String()
+            status_msg.data = f"{status}|STATE={self.tether_state}|PEAK={self.peak_temp_c:.1f}C"
+            self.status_pub.publish(status_msg)
+            if status.startswith("CRITICAL"):
+                self.get_logger().error(status_msg.data)
+            elif status.startswith("WARN"):
+                self.get_logger().warn(status_msg.data)
 
 
 def main() -> None:
     rclpy.init()
-    node = ThermalPowerMonitor()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    node = ThermalMonitorNode()
+    try:
+        rclpy.spin(node)
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()

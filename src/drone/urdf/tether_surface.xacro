@@ -1,60 +1,72 @@
 <?xml version="1.0"?>
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="lifeline_tether_surface">
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="lifeline_tethered_system">
+  <xacro:arg name="include_tether" default="true"/>
+  <xacro:arg name="tether_attached" default="true"/>
+  <xacro:arg name="tether_length_m" default="1.5"/>
 
-  <xacro:property name="segment_count" value="8"/>
-  <xacro:property name="segment_len"   value="0.35"/>
+  <xacro:include filename="$(find drone)/urdf/drone.urdf.xacro"/>
 
-  <material name="float_white"><color rgba="0.95 0.96 0.97 1.0"/></material>
-  <material name="float_orange"><color rgba="0.98 0.45 0.08 1.0"/></material>
-  <material name="tether_grey"><color rgba="0.82 0.85 0.88 1.0"/></material>
+  <material name="float_white">
+    <color rgba="0.96 0.96 0.97 1.0"/>
+  </material>
+  <material name="float_trim_orange">
+    <color rgba="0.95 0.45 0.10 1.0"/>
+  </material>
+  <material name="cable_grey">
+    <color rgba="0.78 0.80 0.82 1.0"/>
+  </material>
 
-  <link name="world"/>
+  <xacro:if value="$(arg include_tether)">
+    <xacro:property name="cable_len" value="$(arg tether_length_m)"/>
 
-  <!-- 16: Surface gateway float (anchored in world frame for static TF/viz) -->
-  <link name="surface_gateway_float_link">
-    <visual>
-      <origin xyz="0 0 0"/>
-      <geometry><cylinder radius="0.22" length="0.09"/></geometry>
-      <material name="float_white"/>
-    </visual>
-    <visual>
-      <origin xyz="0 0 0"/>
-      <geometry><cylinder radius="0.225" length="0.02"/></geometry>
-      <material name="float_orange"/>
-    </visual>
-  </link>
-
-  <joint name="surface_gateway_joint" type="fixed">
-    <parent link="world"/>
-    <child link="surface_gateway_float_link"/>
-    <origin xyz="0 0 2.5" rpy="0 0 0"/>
-  </joint>
-
-  <!-- 15: Neutrally buoyant tether chain (visual/TF approximation) -->
-  <xacro:macro name="tether_seg" params="idx parent_link z_offset">
-    <link name="tether_seg_${idx}_link">
+    <link name="surface_float_link">
       <visual>
-        <origin xyz="0 0 ${-segment_len * 0.5}"/>
-        <geometry><cylinder radius="0.006" length="${segment_len}"/></geometry>
-        <material name="tether_grey"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.22" length="0.09"/>
+        </geometry>
+        <material name="float_white"/>
+      </visual>
+      <visual>
+        <origin xyz="0 0 0.18" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.012" length="0.32"/>
+        </geometry>
+        <material name="float_trim_orange"/>
       </visual>
     </link>
-    <joint name="tether_seg_${idx}_joint" type="revolute">
-      <parent link="${parent_link}"/>
-      <child link="tether_seg_${idx}_link"/>
-      <origin xyz="0 0 ${z_offset}" rpy="0 0 0"/>
-      <axis xyz="1 0 0"/>
-      <limit lower="-0.6" upper="0.6" effort="10" velocity="2"/>
+
+    <link name="tether_cable_link">
+      <visual>
+        <origin xyz="0 0 ${cable_len / 2.0}" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.008" length="${cable_len}"/>
+        </geometry>
+        <material name="cable_grey"/>
+      </visual>
+    </link>
+
+    <joint name="tether_cable_joint" type="fixed">
+      <parent link="tether_port_link"/>
+      <child link="tether_cable_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
     </joint>
-  </xacro:macro>
 
-  <xacro:tether_seg idx="0" parent_link="surface_gateway_float_link" z_offset="-0.045"/>
-  <xacro:tether_seg idx="1" parent_link="tether_seg_0_link" z_offset="${-segment_len}"/>
-  <xacro:tether_seg idx="2" parent_link="tether_seg_1_link" z_offset="${-segment_len}"/>
-  <xacro:tether_seg idx="3" parent_link="tether_seg_2_link" z_offset="${-segment_len}"/>
-  <xacro:tether_seg idx="4" parent_link="tether_seg_3_link" z_offset="${-segment_len}"/>
-  <xacro:tether_seg idx="5" parent_link="tether_seg_4_link" z_offset="${-segment_len}"/>
-  <xacro:tether_seg idx="6" parent_link="tether_seg_5_link" z_offset="${-segment_len}"/>
-  <xacro:tether_seg idx="7" parent_link="tether_seg_6_link" z_offset="${-segment_len}"/>
+    <!-- Switch to floating when detached so TF does not lock the buoy to the ROV -->
+    <xacro:if value="$(arg tether_attached)">
+      <joint name="surface_float_joint" type="fixed">
+        <parent link="tether_port_link"/>
+        <child link="surface_float_link"/>
+        <origin xyz="0 0 ${cable_len}" rpy="0 0 0"/>
+      </joint>
+    </xacro:if>
 
+    <xacro:unless value="$(arg tether_attached)">
+      <joint name="surface_float_joint" type="floating">
+        <parent link="tether_port_link"/>
+        <child link="surface_float_link"/>
+        <origin xyz="0 0 ${cable_len}" rpy="0 0 0"/>
+      </joint>
+    </xacro:unless>
+  </xacro:if>
 </robot>

@@ -1,67 +1,92 @@
-
-from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
-from launch.substitutions import LaunchConfiguration
+from launch.conditions import IfCondition
+from launch.substitutions import (
+    Command,
+    FindExecutable,
+    LaunchConfiguration,
+    PathJoinSubstitution,
+)
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
-
-import os
-import shutil
-import subprocess
-import sys
+from launch_ros.substitutions import FindPackageShare
 
 
-def _render_xacro(xacro_path: str, allow_raw_fallback: bool = True) -> str:
-    env_root = os.path.dirname(os.path.dirname(sys.executable))
-    candidate_exes = [
-        shutil.which("xacro"),
-        os.path.join(env_root, "Scripts", "xacro.exe"),
-        os.path.join(env_root, "Scripts", "xacro-script.py"),
-        os.path.join(env_root, "Library", "bin", "xacro.bat"),
-    ]
-    for exe in candidate_exes:
-        if exe and os.path.exists(exe):
-            if exe.endswith(".py"):
-                return subprocess.check_output([sys.executable, exe, xacro_path], text=True)
-            return subprocess.check_output([exe, xacro_path], text=True)
+def _build_nodes(context):
+    mode = LaunchConfiguration("mode").perform(context).strip().lower()
+    is_untethered = mode in {"untethered", "detached"}
 
-    try:
-        import xacro  # type: ignore
+    include_tether = LaunchConfiguration("include_tether").perform(context).strip().lower()
+    detachable_tether = LaunchConfiguration("detachable_tether").perform(context).strip().lower()
+    tether_length_m = LaunchConfiguration("tether_length_m").perform(context)
+    enable_autonomy = LaunchConfiguration("enable_autonomy").perform(context).strip().lower()
+    enable_perception = LaunchConfiguration("enable_perception").perform(context).strip().lower()
 
-        doc = xacro.process_file(xacro_path)
-        return doc.toxml()
-    except Exception as exc:
-        if allow_raw_fallback and os.path.exists(xacro_path):
-            with open(xacro_path, "r", encoding="utf-8") as f:
-                raw = f.read()
-            if "<robot " in raw and "xacro:" not in raw:
-                return raw
-        raise RuntimeError(
-            f"Unable to expand xacro '{xacro_path}' with '{sys.executable}' ({exc})"
-        ) from exc
+    # Explicit overrides still win if provided; otherwise derive from mode.
+    tether_attached_raw = LaunchConfiguration("tether_attached").perform(context).strip().lower()
+    if tether_attached_raw == "auto":
+        tether_attached = "false" if is_untethered else "true"
+    else:
+        tether_attached = tether_attached_raw
 
+    initial_state_raw = LaunchConfiguration("initial_tether_state").perform(context).strip().upper()
+    if initial_state_raw == "AUTO":
+        initial_tether_state = "DETACHED" if is_untethered else "ATTACHED"
+    else:
+        initial_tether_state = initial_state_raw
 
-def _generate_nodes(context, *args, **kwargs):
-    pkg_share = get_package_share_directory("drone")
-    include_tether = LaunchConfiguration("include_tether").perform(context).lower() == "true"
-    detachable_tether = LaunchConfiguration("detachable_tether").perform(context).lower() == "true"
+    power_source_raw = LaunchConfiguration("power_source").perform(context).strip().upper()
+    if power_source_raw == "AUTO":
+        power_source = "BACKUP_BATTERY" if is_untethered else "TETHER"
+    else:
+        power_source = power_source_raw
 
-    rov_xacro = os.path.join(pkg_share, "urdf", "drone.urdf.xacro")
-    rov_xml = _render_xacro(rov_xacro)
+    robot_description = Command([
+        FindExecutable(name="xacro"),
+        " ",
+        PathJoinSubstitution([FindPackageShare("drone"), "urdf", "tether_surface.xacro"]),
+        " include_tether:=",
+        include_tether,
+        " tether_attached:=",
+        tether_attached,
+        " tether_length_m:=",
+        tether_length_m,
+    ])
 
-    nodes = [
+    return [
         Node(
             package="robot_state_publisher",
             executable="robot_state_publisher",
-            name="rov_state_publisher",
             output="screen",
-            parameters=[{"robot_description": ParameterValue(rov_xml, value_type=str)}],
+            parameters=[{"robot_description": robot_description}],
+        ),
+        Node(
+            package="drone",
+            executable="tether_latch",
+            name="tether_latch",
+            output="screen",
+            parameters=[{
+                "detachable_tether": detachable_tether == "true",
+                "initial_tether_state": initial_tether_state,
+            }],
+            condition=IfCondition(LaunchConfiguration("include_tether")),
         ),
         Node(
             package="drone",
             executable="sensors",
             name="sensors",
+            output="screen",
+            parameters=[{"power_source": power_source}],
+        ),
+        Node(
+            package="drone",
+            executable="thermal_monitoring",
+            name="thermal_monitoring",
+            output="screen",
+        ),
+        Node(
+            package="drone",
+            executable="flight_controller",
+            name="flight_controller_bridge",
             output="screen",
         ),
         Node(
@@ -72,69 +97,38 @@ def _generate_nodes(context, *args, **kwargs):
         ),
         Node(
             package="drone",
-            executable="flight_controller",
-            name="flight_controller",
+            executable="autonomy_node",
+            name="autonomy_node",
             output="screen",
+            condition=IfCondition(LaunchConfiguration("enable_autonomy")),
         ),
         Node(
             package="drone",
-            executable="thermal_monitoring",
-            name="thermal_monitoring",
+            executable="camera",
+            name="camera",
             output="screen",
-            parameters=[{"temp_throttle_c": 75.0}],
+            condition=IfCondition(LaunchConfiguration("enable_perception")),
+        ),
+        Node(
+            package="drone",
+            executable="sonar",
+            name="sonar",
+            output="screen",
+            condition=IfCondition(LaunchConfiguration("enable_perception")),
         ),
     ]
 
-    if include_tether:
-        tether_xacro = os.path.join(pkg_share, "urdf", "tether_surface.xacro")
-        tether_xml = _render_xacro(tether_xacro)
 
-        nodes.append(
-            Node(
-                package="robot_state_publisher",
-                executable="robot_state_publisher",
-                namespace="surface",
-                name="tether_state_publisher",
-                output="screen",
-                parameters=[{
-                    "robot_description": ParameterValue(tether_xml, value_type=str),
-                    "frame_prefix": "surface/",
-                }],
-            )
-        )
-
-        if detachable_tether:
-            nodes.append(
-                Node(
-                    package="drone",
-                    executable="tether_latch",
-                    name="tether_latch",
-                    output="screen",
-                    parameters=[{
-                        "parent_frame": "tether_release_port",
-                        "child_frame": "surface/tether_seg_7_link",
-                        "release_duration_s": 1.0,
-                        "min_battery_pct": 25.0,
-                        "allow_dock_reattach": True,
-                        "tf_rate_hz": 20.0,
-                    }],
-                )
-            )
-
-    return nodes
-
-
-def generate_launch_description():
+def generate_launch_description() -> LaunchDescription:
     return LaunchDescription([
-        DeclareLaunchArgument(
-            "include_tether",
-            default_value="true",
-            description="Publish tether and surface gateway float TF under /surface",
-        ),
-        DeclareLaunchArgument(
-            "detachable_tether",
-            default_value="true",
-            description="Enable tether release/dock state machine and conditional TF coupling",
-        ),
-        OpaqueFunction(function=_generate_nodes),
+        DeclareLaunchArgument("mode", default_value="tethered"),
+        DeclareLaunchArgument("include_tether", default_value="true"),
+        DeclareLaunchArgument("detachable_tether", default_value="true"),
+        DeclareLaunchArgument("tether_attached", default_value="auto"),
+        DeclareLaunchArgument("tether_length_m", default_value="1.5"),
+        DeclareLaunchArgument("initial_tether_state", default_value="AUTO"),
+        DeclareLaunchArgument("power_source", default_value="AUTO"),
+        DeclareLaunchArgument("enable_autonomy", default_value="true"),
+        DeclareLaunchArgument("enable_perception", default_value="true"),
+        OpaqueFunction(function=_build_nodes),
     ])
