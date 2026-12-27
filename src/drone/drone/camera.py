@@ -1,3 +1,4 @@
+import numpy as np
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
@@ -14,11 +15,17 @@ class CameraNode(Node):
         self.declare_parameter("tethered_fps", 15.0)
         self.declare_parameter("untethered_fps", 5.0)
         self.declare_parameter("stale_timeout_sec", 1.0)
+        self.declare_parameter("frame_width", 320)
+        self.declare_parameter("frame_height", 240)
+        self.declare_parameter("allow_synthetic_stub", True)
 
         self._frame_id = str(self.get_parameter("frame_id").value)
         self._tethered_fps = float(self.get_parameter("tethered_fps").value)
         self._untethered_fps = float(self.get_parameter("untethered_fps").value)
         self._stale_timeout_sec = float(self.get_parameter("stale_timeout_sec").value)
+        self._frame_width = int(self.get_parameter("frame_width").value)
+        self._frame_height = int(self.get_parameter("frame_height").value)
+        self._allow_synthetic_stub = bool(self.get_parameter("allow_synthetic_stub").value)
 
         self.tether_state = "ATTACHED"
         self._last_frame_time = None
@@ -61,10 +68,31 @@ class CameraNode(Node):
         self._current_period = period
         self._timer = self.create_timer(period, self._capture_and_publish)
 
+    def _build_stub_frame(self) -> np.ndarray:
+        h = max(self._frame_height, 1)
+        w = max(self._frame_width, 1)
+        frame = np.zeros((h, w, 3), dtype=np.uint8)
+        frame[:, : w // 2, 0] = 40
+        frame[:, w // 2 :, 2] = 90
+        return frame
+
     def _read_frame(self) -> Image | None:
+        # Replace this stub block with real camera capture when hardware is wired.
+        if not self._allow_synthetic_stub:
+            self.get_logger().warning("Camera frame unavailable; skipping publish")
+            return None
+
+        frame = self._build_stub_frame()
+        h, w, channels = frame.shape
+
         msg = Image()
         msg.header.frame_id = self._frame_id
+        msg.height = h
+        msg.width = w
         msg.encoding = "rgb8"
+        msg.is_bigendian = 0
+        msg.step = w * channels
+        msg.data = frame.tobytes()
         return msg
 
     def _capture_and_publish(self) -> None:

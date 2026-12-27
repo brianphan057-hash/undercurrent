@@ -2,7 +2,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, Float32, String
-
+# publishes current temp, battery, etc for other nodes to subscribe to
 
 class SensorsNode(Node):
     """Publishes leak and battery telemetry with tether-aware filtering."""

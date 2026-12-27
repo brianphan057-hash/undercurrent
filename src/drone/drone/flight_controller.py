@@ -151,7 +151,7 @@ class FlightControllerBridge(Node):
         elif stale:
             cmd = self._zero_wrench(stamp)
             if not self._timeout_logged:
-                self.get_logger().warn(
+                self.get_logger().warning(
                     f"No /autonomy/cmd_wrench for {timeout_sec:.2f}s ({self.tether_state}/{self.mission_mode}); zeroing."
                 )
                 self._timeout_logged = True

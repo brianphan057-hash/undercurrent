@@ -71,7 +71,7 @@ class ThermalMonitorNode(Node):
             if status.startswith("CRITICAL"):
                 self.get_logger().error(status_msg.data)
             elif status.startswith("WARN"):
-                self.get_logger().warn(status_msg.data)
+                self.get_logger().warning(status_msg.data)
 
 
 def main() -> None:
