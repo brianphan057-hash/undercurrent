@@ -1,3 +1,6 @@
+from sys import executable
+
+from humanfriendly.terminal import output
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.conditions import IfCondition
@@ -116,6 +119,12 @@ def _build_nodes(context):
             output="screen",
             condition=IfCondition(LaunchConfiguration("enable_perception")),
         ),
+        Node(
+            package="drone",
+            executable="buoy_link_node",
+            name="buoy_link_node",
+            output="screen",
+        )
     ]
 
 

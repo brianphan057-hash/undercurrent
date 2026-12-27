@@ -37,6 +37,7 @@ setup(
             "autonomy_node = drone.autonomy_node:main",
             "camera = drone.camera:main",
             "sonar = drone.sonar:main",
+            "buoy_link_node = drone.buoy_link_node:main",
         ],
     },
 )
