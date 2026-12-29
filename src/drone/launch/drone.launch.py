@@ -1,6 +1,3 @@
-from sys import executable
-
-from humanfriendly.terminal import output
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.conditions import IfCondition
@@ -15,6 +12,9 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def _build_nodes(context):
+    use_sim_time_str = LaunchConfiguration("use_sim_time").perform(context).strip().lower()
+    use_sim_time = use_sim_time_str == "true"
+
     mode = LaunchConfiguration("mode").perform(context).strip().lower()
     is_untethered = mode in {"untethered", "detached"}
 
@@ -24,24 +24,20 @@ def _build_nodes(context):
     enable_autonomy = LaunchConfiguration("enable_autonomy").perform(context).strip().lower()
     enable_perception = LaunchConfiguration("enable_perception").perform(context).strip().lower()
 
-    # Explicit overrides still win if provided; otherwise derive from mode.
     tether_attached_raw = LaunchConfiguration("tether_attached").perform(context).strip().lower()
-    if tether_attached_raw == "auto":
-        tether_attached = "false" if is_untethered else "true"
-    else:
-        tether_attached = tether_attached_raw
+    tether_attached = (
+        "false" if is_untethered else "true"
+    ) if tether_attached_raw == "auto" else tether_attached_raw
 
     initial_state_raw = LaunchConfiguration("initial_tether_state").perform(context).strip().upper()
-    if initial_state_raw == "AUTO":
-        initial_tether_state = "DETACHED" if is_untethered else "ATTACHED"
-    else:
-        initial_tether_state = initial_state_raw
+    initial_tether_state = (
+        "DETACHED" if is_untethered else "ATTACHED"
+    ) if initial_state_raw == "AUTO" else initial_state_raw
 
     power_source_raw = LaunchConfiguration("power_source").perform(context).strip().upper()
-    if power_source_raw == "AUTO":
-        power_source = "BACKUP_BATTERY" if is_untethered else "TETHER"
-    else:
-        power_source = power_source_raw
+    power_source = (
+        "BACKUP_BATTERY" if is_untethered else "TETHER"
+    ) if power_source_raw == "AUTO" else power_source_raw
 
     robot_description = Command([
         FindExecutable(name="xacro"),
@@ -55,12 +51,14 @@ def _build_nodes(context):
         tether_length_m,
     ])
 
+    sim_param = {"use_sim_time": use_sim_time}
+
     return [
         Node(
             package="robot_state_publisher",
             executable="robot_state_publisher",
             output="screen",
-            parameters=[{"robot_description": robot_description}],
+            parameters=[{"robot_description": robot_description, **sim_param}],
         ),
         Node(
             package="drone",
@@ -70,6 +68,7 @@ def _build_nodes(context):
             parameters=[{
                 "detachable_tether": detachable_tether == "true",
                 "initial_tether_state": initial_tether_state,
+                **sim_param,
             }],
             condition=IfCondition(LaunchConfiguration("include_tether")),
         ),
@@ -78,31 +77,38 @@ def _build_nodes(context):
             executable="sensors",
             name="sensors",
             output="screen",
-            parameters=[{"power_source": power_source}],
+            parameters=[{"power_source": power_source, **sim_param}],
         ),
         Node(
             package="drone",
             executable="thermal_monitoring",
             name="thermal_monitoring",
             output="screen",
+            parameters=[sim_param],
         ),
         Node(
             package="drone",
             executable="flight_controller",
             name="flight_controller_bridge",
             output="screen",
+            parameters=[sim_param],
+            remappings=[
+                ("cmd_wrench", "/flight_controller/cmd_wrench_stamped"),
+            ],
         ),
         Node(
             package="drone",
             executable="thrusters",
             name="thrusters",
             output="screen",
+            parameters=[sim_param],
         ),
         Node(
             package="drone",
             executable="autonomy_node",
             name="autonomy_node",
             output="screen",
+            parameters=[sim_param],
             condition=IfCondition(LaunchConfiguration("enable_autonomy")),
         ),
         Node(
@@ -110,6 +116,7 @@ def _build_nodes(context):
             executable="camera",
             name="camera",
             output="screen",
+            parameters=[sim_param],
             condition=IfCondition(LaunchConfiguration("enable_perception")),
         ),
         Node(
@@ -117,6 +124,7 @@ def _build_nodes(context):
             executable="sonar",
             name="sonar",
             output="screen",
+            parameters=[sim_param],
             condition=IfCondition(LaunchConfiguration("enable_perception")),
         ),
         Node(
@@ -124,12 +132,14 @@ def _build_nodes(context):
             executable="buoy_link_node",
             name="buoy_link_node",
             output="screen",
-        )
+            parameters=[sim_param],
+        ),
     ]
 
 
 def generate_launch_description() -> LaunchDescription:
     return LaunchDescription([
+        DeclareLaunchArgument("use_sim_time", default_value="false"),
         DeclareLaunchArgument("mode", default_value="tethered"),
         DeclareLaunchArgument("include_tether", default_value="true"),
         DeclareLaunchArgument("detachable_tether", default_value="true"),
