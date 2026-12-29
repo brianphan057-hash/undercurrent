@@ -37,10 +37,13 @@
       </geometry>
       <material name="frame_white"/>
     </visual>
+    <!-- Collision volume sized for near-neutral submerged buoyancy:
+         pi * 0.095^2 * 0.422 = 0.011965 m^3 (~11.97 kg water vs 12.0 kg mass => -0.34 N)
+         so the drone hovers calmly inside the tank instead of rocketing out of the water. -->
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <origin xyz="0 0 0" rpy="0 1.5708 0"/>
       <geometry>
-        <box size="${rov_length} ${rov_width} ${rov_height}"/>
+        <cylinder radius="0.095" length="0.422"/>
       </geometry>
     </collision>
   </link>
@@ -145,4 +148,17 @@
     <child link="tether_port_link"/>
     <origin xyz="-0.12 0.0 ${rov_height / 2.0}" rpy="0 0 0"/>
   </joint>
+
+  <!-- Underwater hydrodynamic damping so the ROV moves smoothly inside the tank -->
+  <gazebo>
+    <plugin filename="gz-sim-hydrodynamics-system" name="gz::sim::systems::Hydrodynamics">
+      <link_name>base_link</link_name>
+      <xU>-18.0</xU>
+      <yV>-18.0</yV>
+      <zW>-22.0</zW>
+      <kP>-2.5</kP>
+      <mQ>-2.5</mQ>
+      <nR>-3.0</nR>
+    </plugin>
+  </gazebo>
 </robot>

@@ -68,37 +68,6 @@
       <direction>-0.2 0.1 -1.0</direction>
     </light>
 
-    <!-- Visual-only dynamic tether cable updated by buoy_link_node between buoy outlet and drone port -->
-    <model name="tether_cable">
-      <static>false</static>
-      <pose>-0.12 0 1.0 0 0 0</pose>
-      <link name="cable_link">
-        <gravity>false</gravity>
-        <kinematic>true</kinematic>
-        <inertial>
-          <mass>0.001</mass>
-          <inertia>
-            <ixx>1e-6</ixx>
-            <iyy>1e-6</iyy>
-            <izz>1e-6</izz>
-          </inertia>
-        </inertial>
-        <visual name="cable_visual">
-          <geometry>
-            <cylinder>
-              <radius>0.02</radius>
-              <length>1.0</length>
-            </cylinder>
-          </geometry>
-          <material>
-            <ambient>0.95 0.85 0.20 1</ambient>
-            <diffuse>0.95 0.85 0.20 1</diffuse>
-            <specular>0.2 0.2 0.1 1</specular>
-          </material>
-        </visual>
-      </link>
-    </model>
-
     <!-- Test tank basin: 12m (X) x 8m (Y), floor at z = -4.0m, water surface reference at z = 0.0m -->
     <model name="test_tank">
       <static>true</static>

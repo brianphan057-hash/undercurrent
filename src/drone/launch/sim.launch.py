@@ -225,7 +225,7 @@ def _build_sim_actions(context):
     mode_str = LaunchConfiguration("mode").perform(context).strip().lower()
     is_untethered = mode_str in {"untethered", "detached"}
     tether_attached = "false" if is_untethered else "true"
-    include_tether = "false"
+    include_tether = "true" if not is_untethered else "false"
 
     mode = LaunchConfiguration("mode")
     world_name = LaunchConfiguration("world_name").perform(context)
@@ -281,7 +281,9 @@ def _build_sim_actions(context):
             "-world", world_name,
             "-name", entity_name,
             "-topic", "robot_description",
-            "-z", "0.5",
+            "-x", "0.0",
+            "-y", "0.0",
+            "-z", "-1.5",
         ],
     )
 
@@ -343,6 +345,7 @@ def _build_sim_actions(context):
             f"tether_length_m:={tether_length_m}",
             f"dangling_length_m:={dangling_length_m}",
             f"tether_radius:={tether_radius}",
+            f"drone_model_name:={entity_name_str}",
         ]
         try:
             proc = subprocess.run(
@@ -371,10 +374,10 @@ def _build_sim_actions(context):
                 "-file", buoy_urdf_path,
                 "-x", "-0.12",
                 "-y", "0.0",
-                "-z", tether_length_m,
+                "-z", "0.0",
             ],
         )
-        spawn_buoy = TimerAction(period=spawn_delay + 2.0, actions=[spawn_buoy_node])
+        spawn_buoy = TimerAction(period=spawn_delay + 1.0, actions=[spawn_buoy_node])
         actions.insert(3, spawn_buoy)
 
     return actions
@@ -388,9 +391,9 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("buoy_entity_name", default_value="buoy_tether"),
         DeclareLaunchArgument("buoy_link_name", default_value="buoy_tether::buoy_link"),
         DeclareLaunchArgument("drone_link_name", default_value="drone::base_link"),
-        DeclareLaunchArgument("tether_length_m", default_value="1.5"),
-        DeclareLaunchArgument("dangling_length_m", default_value="1.2"),
-        DeclareLaunchArgument("tether_radius", default_value="0.04"),
+        DeclareLaunchArgument("tether_length_m", default_value="1.335"),
+        DeclareLaunchArgument("dangling_length_m", default_value="1.0"),
+        DeclareLaunchArgument("tether_radius", default_value="0.018"),
         DeclareLaunchArgument("spawn_delay", default_value="4.0"),
         DeclareLaunchArgument("wrench_target_name", default_value="drone::base_link"),
         DeclareLaunchArgument("wrench_target_type", default_value="3"),

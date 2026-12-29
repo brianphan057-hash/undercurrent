@@ -58,7 +58,8 @@ class BuoyLinkNode(Node):
         # Tether physics & plug-to-outlet attachment parameters
         self.declare_parameter("world_name", "default")
         self.declare_parameter("cable_model_name", "tether_cable")
-        self.declare_parameter("update_cable_visual", True)
+        self.declare_parameter("update_cable_visual", False)
+        self.declare_parameter("enable_software_tether_wrench", False)
         self.declare_parameter("buoy_outlet_offset_xyz", [0.0, 0.0, -0.045])
         self.declare_parameter("drone_port_offset_xyz", [-0.12, 0.0, 0.12])
         self.declare_parameter("apply_port_torque", True)
@@ -90,6 +91,9 @@ class BuoyLinkNode(Node):
         self._world_name = str(self.get_parameter("world_name").value)
         self._cable_model = str(self.get_parameter("cable_model_name").value)
         self._update_cable_visual = bool(self.get_parameter("update_cable_visual").value)
+        self._enable_software_tether_wrench = bool(
+            self.get_parameter("enable_software_tether_wrench").value
+        )
         self._buoy_outlet_offset = tuple(
             float(v) for v in self.get_parameter("buoy_outlet_offset_xyz").value
         )
@@ -402,8 +406,9 @@ class BuoyLinkNode(Node):
                 bx * f_buoy[1] - by * f_buoy[0],
             )
 
-        self._publish_entity_wrench(self._drone_entity, self._drone_link, f_drone, t_drone)
-        self._publish_entity_wrench(self._buoy_entity, self._buoy_link, f_buoy, t_buoy)
+        if self._enable_software_tether_wrench:
+            self._publish_entity_wrench(self._drone_entity, self._drone_link, f_drone, t_drone)
+            self._publish_entity_wrench(self._buoy_entity, self._buoy_link, f_buoy, t_buoy)
 
         tension_msg.data = tension
         self.tension_pub.publish(tension_msg)
