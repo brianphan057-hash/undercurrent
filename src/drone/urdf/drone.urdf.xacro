@@ -1,0 +1,148 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="lifeline_drone">
+  <!-- Dimensions from LIFELINE CAD (length 0.61 m, width 0.645 m) -->
+  <xacro:property name="rov_length" value="0.61"/>
+  <xacro:property name="rov_width" value="0.645"/>
+  <xacro:property name="rov_height" value="0.24"/>
+  <xacro:property name="half_x" value="${rov_length / 2.0}"/>
+  <xacro:property name="half_y" value="${rov_width / 2.0}"/>
+
+  <material name="frame_white">
+    <color rgba="0.92 0.93 0.95 1.0"/>
+  </material>
+  <material name="hull_dark">
+    <color rgba="0.18 0.20 0.23 1.0"/>
+  </material>
+  <material name="thruster_black">
+    <color rgba="0.10 0.11 0.13 1.0"/>
+  </material>
+  <material name="light_white">
+    <color rgba="0.98 0.98 1.0 1.0"/>
+  </material>
+
+  <!-- Base ROV frame -->
+  <link name="base_link">
+    <inertial>
+      <mass value="12.0"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia
+        ixx="0.4735" ixy="0.0" ixz="0.0"
+        iyy="0.4297" iyz="0.0"
+        izz="0.7879"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${rov_length} ${rov_width} ${rov_height}"/>
+      </geometry>
+      <material name="frame_white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${rov_length} ${rov_width} ${rov_height}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Upper electronics / battery shroud & central pressure cylinder -->
+  <link name="electronics_hull_link">
+    <visual>
+      <origin xyz="0 0 0.06" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.44 0.42 0.14"/>
+      </geometry>
+      <material name="hull_dark"/>
+    </visual>
+  </link>
+  <joint name="electronics_hull_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="electronics_hull_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Forward dual light bars -->
+  <xacro:macro name="light_bar" params="name y_pos">
+    <link name="${name}">
+      <visual>
+        <geometry>
+          <box size="0.03 0.11 0.025"/>
+        </geometry>
+        <material name="light_white"/>
+      </visual>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${half_x - 0.02} ${y_pos} 0.09" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:light_bar name="light_bar_left" y_pos="0.14"/>
+  <xacro:light_bar name="light_bar_right" y_pos="-0.14"/>
+
+  <!-- Forward camera & sonar sensor frames -->
+  <link name="camera_optical_frame"/>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_optical_frame"/>
+    <origin xyz="${half_x} 0.0 -0.05" rpy="0 0 0"/>
+  </joint>
+
+  <link name="sonar_link"/>
+  <joint name="sonar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="sonar_link"/>
+    <origin xyz="${half_x} 0.0 -0.09" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Macro for 4 vectored horizontal corner thrusters -->
+  <xacro:macro name="vectored_thruster" params="name x_pos y_pos yaw">
+    <link name="${name}">
+      <visual>
+        <geometry>
+          <cylinder radius="0.048" length="0.09"/>
+        </geometry>
+        <material name="thruster_black"/>
+      </visual>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${x_pos} ${y_pos} -0.02" rpy="0 0 ${yaw}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:vectored_thruster name="thruster_fl_horiz" x_pos="${half_x - 0.03}" y_pos="${half_y}" yaw="0.7854"/>
+  <xacro:vectored_thruster name="thruster_fr_horiz" x_pos="${half_x - 0.03}" y_pos="${-half_y}" yaw="-0.7854"/>
+  <xacro:vectored_thruster name="thruster_rl_horiz" x_pos="${-half_x + 0.03}" y_pos="${half_y}" yaw="-0.7854"/>
+  <xacro:vectored_thruster name="thruster_rr_horiz" x_pos="${-half_x + 0.03}" y_pos="${-half_y}" yaw="0.7854"/>
+
+  <!-- Macro for 2 mid-body vertical thrusters -->
+  <xacro:macro name="vertical_thruster" params="name y_pos">
+    <link name="${name}">
+      <visual>
+        <geometry>
+          <cylinder radius="0.048" length="0.09"/>
+        </geometry>
+        <material name="thruster_black"/>
+      </visual>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="0.0 ${y_pos} -0.02" rpy="1.5708 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:vertical_thruster name="thruster_mid_left_vert" y_pos="${half_y}"/>
+  <xacro:vertical_thruster name="thruster_mid_right_vert" y_pos="${-half_y}"/>
+
+  <!-- Reference tether port frame only; buoy/cable visuals live on buoy_tether entity -->
+  <link name="tether_port_link"/>
+  <joint name="tether_port_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="tether_port_link"/>
+    <origin xyz="-0.12 0.0 ${rov_height / 2.0}" rpy="0 0 0"/>
+  </joint>
+</robot>

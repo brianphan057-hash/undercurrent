@@ -1,5 +1,0 @@
-{
-  "name": "Undercurrent",
-  "description": "Interactive 3D tank test simulator replicating the Undercurrent ROS 2 tethered/detachable Lifeline ROV stack, spring-damper buoy tether physics, sonar, thermal monitoring, and 6-thruster allocation.",
-  "requestFramePermissions": []
-}
