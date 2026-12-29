@@ -37,8 +37,8 @@
       </geometry>
       <material name="frame_white"/>
     </visual>
-    <!-- Collision volume sized for near-neutral submerged buoyancy:
-         pi * 0.095^2 * 0.422 = 0.011965 m^3 (~11.97 kg water vs 12.0 kg mass => -0.34 N)
+    <!-- Collision volume sized for near-neutral submerged buoyancy
+         (pi * 0.095^2 * 0.422 = 0.011965 m^3, ~11.97 kg water vs 12.0 kg mass => -0.34 N)
          so the drone hovers calmly inside the tank instead of rocketing out of the water. -->
     <collision>
       <origin xyz="0 0 0" rpy="0 1.5708 0"/>

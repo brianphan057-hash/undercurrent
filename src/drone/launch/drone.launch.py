@@ -8,6 +8,7 @@ from launch.substitutions import (
     PathJoinSubstitution,
 )
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -44,11 +45,14 @@ def _build_nodes(context):
         "BACKUP_BATTERY" if is_untethered else "TETHER"
     ) if power_source_raw == "AUTO" else power_source_raw
 
-    robot_description = Command([
-        FindExecutable(name="xacro"),
-        " ",
-        PathJoinSubstitution([FindPackageShare("drone"), "urdf", "drone.urdf.xacro"]),
-    ])
+    robot_description = ParameterValue(
+        Command([
+            FindExecutable(name="xacro"),
+            " ",
+            PathJoinSubstitution([FindPackageShare("drone"), "urdf", "drone.urdf.xacro"]),
+        ]),
+        value_type=str,
+    )
 
     sim_param = {"use_sim_time": use_sim_time}
 
