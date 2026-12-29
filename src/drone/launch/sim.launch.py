@@ -228,7 +228,7 @@ def _build_sim_actions(context):
     mode_str = LaunchConfiguration("mode").perform(context).strip().lower()
     is_untethered = mode_str in {"untethered", "detached"}
     tether_attached = "false" if is_untethered else "true"
-    include_tether = "true" if not is_untethered else "false"
+    include_tether = "true"
 
     mode = LaunchConfiguration("mode")
     world_name = LaunchConfiguration("world_name").perform(context)
@@ -358,50 +358,49 @@ def _build_sim_actions(context):
     if not headless:
         actions.insert(2, delayed_gz_gui)
 
-    if not is_untethered:
-        buoy_urdf_path = os.path.join(tempfile.gettempdir(), f"{buoy_name_str}_{mode_str}.urdf")
-        xacro_cmd = [
-            "xacro",
-            buoy_xacro,
-            f"include_tether:={include_tether}",
-            f"tether_attached:={tether_attached}",
-            f"tether_length_m:={tether_length_m}",
-            f"dangling_length_m:={dangling_length_m}",
-            f"tether_radius:={tether_radius}",
-            f"drone_model_name:={entity_name_str}",
-        ]
-        try:
-            proc = subprocess.run(
-                xacro_cmd,
-                check=True,
-                capture_output=True,
-                text=True,
-            )
-        except subprocess.CalledProcessError as exc:
-            raise RuntimeError(
-                f"xacro failed for {buoy_name_str} ({exc.returncode}): {exc.stderr}"
-            ) from exc
-
-        with open(buoy_urdf_path, "w", encoding="utf-8") as handle:
-            handle.write(proc.stdout)
-        print(f"[sim.launch.py] Wrote buoy URDF to {buoy_urdf_path} ({len(proc.stdout)} bytes)")
-
-        spawn_buoy_node = Node(
-            package="ros_gz_sim",
-            executable="create",
-            name="create_buoy_tether",
-            output="screen",
-            arguments=[
-                "-world", world_name,
-                "-name", buoy_name,
-                "-file", buoy_urdf_path,
-                "-x", "-0.12",
-                "-y", "0.0",
-                "-z", "0.0",
-            ],
+    buoy_urdf_path = os.path.join(tempfile.gettempdir(), f"{buoy_name_str}_{mode_str}.urdf")
+    xacro_cmd = [
+        "xacro",
+        buoy_xacro,
+        f"include_tether:={include_tether}",
+        f"tether_attached:={tether_attached}",
+        f"tether_length_m:={tether_length_m}",
+        f"dangling_length_m:={dangling_length_m}",
+        f"tether_radius:={tether_radius}",
+        f"drone_model_name:={entity_name_str}",
+    ]
+    try:
+        proc = subprocess.run(
+            xacro_cmd,
+            check=True,
+            capture_output=True,
+            text=True,
         )
-        spawn_buoy = TimerAction(period=spawn_delay + 1.0, actions=[spawn_buoy_node])
-        actions.append(spawn_buoy)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            f"xacro failed for {buoy_name_str} ({exc.returncode}): {exc.stderr}"
+        ) from exc
+
+    with open(buoy_urdf_path, "w", encoding="utf-8") as handle:
+        handle.write(proc.stdout)
+    print(f"[sim.launch.py] Wrote buoy URDF to {buoy_urdf_path} ({len(proc.stdout)} bytes)")
+
+    spawn_buoy_node = Node(
+        package="ros_gz_sim",
+        executable="create",
+        name="create_buoy_tether",
+        output="screen",
+        arguments=[
+            "-world", world_name,
+            "-name", buoy_name,
+            "-file", buoy_urdf_path,
+            "-x", "-0.12",
+            "-y", "0.0",
+            "-z", "0.0",
+        ],
+    )
+    spawn_buoy = TimerAction(period=spawn_delay + 1.0, actions=[spawn_buoy_node])
+    actions.append(spawn_buoy)
 
     return actions
 

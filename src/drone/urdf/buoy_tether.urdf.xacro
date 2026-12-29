@@ -68,10 +68,12 @@
   </gazebo>
 
   <xacro:if value="$(arg include_tether)">
-    <xacro:property name="active_len" value="${dangle_len}"/>
     <xacro:if value="$(arg tether_attached)">
       <xacro:property name="active_len" value="${span_len}"/>
     </xacro:if>
+    <xacro:unless value="$(arg tether_attached)">
+      <xacro:property name="active_len" value="${dangle_len}"/>
+    </xacro:unless>
 
     <!-- Two-axis gimbal so the tether swings smoothly beneath the surface buoy -->
     <link name="tether_gimbal_link">
