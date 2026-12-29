@@ -1,0 +1,84 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="lifeline_buoy_tether">
+  <xacro:arg name="include_tether" default="false"/>
+  <xacro:arg name="tether_attached" default="true"/>
+  <xacro:arg name="tether_length_m" default="1.5"/>
+  <xacro:arg name="dangling_length_m" default="1.2"/>
+  <xacro:arg name="tether_radius" default="0.04"/>
+
+  <xacro:property name="span_len" value="$(arg tether_length_m)"/>
+  <xacro:property name="dangle_len" value="$(arg dangling_length_m)"/>
+  <xacro:property name="cable_radius" value="$(arg tether_radius)"/>
+
+  <material name="float_white">
+    <color rgba="0.96 0.96 0.97 1.0"/>
+  </material>
+  <material name="float_trim_orange">
+    <color rgba="0.95 0.45 0.10 1.0"/>
+  </material>
+  <material name="cable_grey">
+    <color rgba="0.95 0.85 0.20 1.0"/>
+  </material>
+
+  <link name="buoy_link">
+    <inertial>
+      <mass value="2.0"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia
+        ixx="0.03" ixy="0.0" ixz="0.0"
+        iyy="0.03" iyz="0.0"
+        izz="0.04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.22" length="0.09"/>
+      </geometry>
+      <material name="float_white"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.18" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.012" length="0.32"/>
+      </geometry>
+      <material name="float_trim_orange"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.22" length="0.09"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <xacro:if value="$(arg include_tether)">
+    <xacro:property name="active_len" value="${dangle_len}"/>
+    <xacro:if value="$(arg tether_attached)">
+      <xacro:property name="active_len" value="${span_len}"/>
+    </xacro:if>
+
+    <link name="buoy_tether_link">
+      <inertial>
+        <mass value="0.01"/>
+        <origin xyz="0 0 ${-active_len / 2.0}" rpy="0 0 0"/>
+        <inertia
+          ixx="0.0001" ixy="0.0" ixz="0.0"
+          iyy="0.0001" iyz="0.0"
+          izz="0.0001"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 ${-active_len / 2.0}" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="${cable_radius}" length="${active_len}"/>
+        </geometry>
+        <material name="cable_grey"/>
+      </visual>
+    </link>
+
+    <joint name="buoy_tether_joint" type="fixed">
+      <parent link="buoy_link"/>
+      <child link="buoy_tether_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+</robot>

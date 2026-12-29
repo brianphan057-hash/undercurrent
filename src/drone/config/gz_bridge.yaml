@@ -5,13 +5,13 @@
   direction: GZ_TO_ROS
 
 - ros_topic_name: "/sensors/camera/image_raw"
-  gz_topic_name: "/world/default/model/undercurrent/link/camera_link/sensor/camera/image"
+  gz_topic_name: "/world/default/model/drone/link/camera_link/sensor/camera/image"
   ros_type_name: "sensor_msgs/msg/Image"
   gz_type_name: "gz.msgs.Image"
   direction: GZ_TO_ROS
 
 - ros_topic_name: "/buoy/gps/fix"
-  gz_topic_name: "/world/default/model/buoy/link/gps_link/sensor/navsat/navsat"
+  gz_topic_name: "/world/default/model/buoy_tether/link/buoy_link/sensor/navsat/navsat"
   ros_type_name: "sensor_msgs/msg/NavSatFix"
   gz_type_name: "gz.msgs.NavSat"
   direction: GZ_TO_ROS

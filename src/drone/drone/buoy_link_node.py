@@ -1,12 +1,46 @@
+import math
+import subprocess
 import rclpy
+from geometry_msgs.msg import Point, WrenchStamped
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from ros_gz_interfaces.msg import Entity, EntityWrench
 from sensor_msgs.msg import Image, NavSatFix, NavSatStatus, Range
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Float64, String
+from tf2_msgs.msg import TFMessage
+from visualization_msgs.msg import Marker
+
+
+def _quat_rotate(
+    q: tuple[float, float, float, float],
+    v: tuple[float, float, float],
+) -> tuple[float, float, float]:
+    qx, qy, qz, qw = q
+    vx, vy, vz = v
+    tx = 2.0 * (qy * vz - qz * vy)
+    ty = 2.0 * (qz * vx - qx * vz)
+    tz = 2.0 * (qx * vy - qy * vx)
+    return (
+        vx + qw * tx + (qy * tz - qz * ty),
+        vy + qw * ty + (qz * tx - qx * tz),
+        vz + qw * tz + (qx * ty - qy * tx),
+    )
+
+
+def _quat_from_z_axis(ux: float, uy: float, uz: float) -> tuple[float, float, float, float]:
+    dot = max(-1.0, min(1.0, uz))
+    if dot < -0.999999:
+        return (1.0, 0.0, 0.0, 0.0)
+    cx = -uy
+    cy = ux
+    cz = 0.0
+    s = math.sqrt((1.0 + dot) * 2.0)
+    inv_s = 1.0 / s
+    return (cx * inv_s, cy * inv_s, cz * inv_s, 0.5 * s)
 
 
 class BuoyLinkNode(Node):
-    """Emits buoy GPS and relays drone feeds to operators only while tether is attached."""
+    """Emits buoy GPS, relays feeds while attached, publishes cable marker, and applies wrenches."""
 
     def __init__(self) -> None:
         super().__init__("buoy_link")
@@ -21,6 +55,27 @@ class BuoyLinkNode(Node):
         self.declare_parameter("stub_alt", 0.0)
         self.declare_parameter("stub_has_fix", False)
 
+        # Tether physics & plug-to-outlet attachment parameters
+        self.declare_parameter("world_name", "default")
+        self.declare_parameter("cable_model_name", "tether_cable")
+        self.declare_parameter("update_cable_visual", False)
+        self.declare_parameter("buoy_outlet_offset_xyz", [0.0, 0.0, -0.045])
+        self.declare_parameter("drone_port_offset_xyz", [-0.12, 0.0, 0.12])
+        self.declare_parameter("apply_port_torque", True)
+
+        self.declare_parameter("pose_topic", "/tether/poses")
+        self.declare_parameter("wrench_topic", "/world/default/wrench")
+        self.declare_parameter("buoy_entity_name", "buoy_tether")
+        self.declare_parameter("buoy_link_name", "buoy_tether::buoy_link")
+        self.declare_parameter("drone_entity_name", "drone")
+        self.declare_parameter("drone_link_name", "drone::base_link")
+        self.declare_parameter("prefer_entity_id", True)
+        self.declare_parameter("rest_length_m", 1.5)
+        self.declare_parameter("spring_k", 35.0)
+        self.declare_parameter("damping_c", 75.0)
+        self.declare_parameter("max_tension_n", 180.0)
+        self.declare_parameter("physics_rate_hz", 50.0)
+
         self._gps_frame_id = str(self.get_parameter("gps_frame_id").value)
         self._gps_timeout_s = float(self.get_parameter("gps_timeout_s").value)
         self._relay_timeout_s = float(self.get_parameter("relay_timeout_s").value)
@@ -32,11 +87,43 @@ class BuoyLinkNode(Node):
         self._stub_alt = float(self.get_parameter("stub_alt").value)
         self._stub_has_fix = bool(self.get_parameter("stub_has_fix").value)
 
+        self._world_name = str(self.get_parameter("world_name").value)
+        self._cable_model = str(self.get_parameter("cable_model_name").value)
+        self._update_cable_visual = bool(self.get_parameter("update_cable_visual").value)
+        self._buoy_outlet_offset = tuple(
+            float(v) for v in self.get_parameter("buoy_outlet_offset_xyz").value
+        )
+        self._drone_port_offset = tuple(
+            float(v) for v in self.get_parameter("drone_port_offset_xyz").value
+        )
+        self._apply_port_torque = bool(self.get_parameter("apply_port_torque").value)
+
+        self._pose_topic = str(self.get_parameter("pose_topic").value)
+        self._wrench_topic = str(self.get_parameter("wrench_topic").value)
+        self._buoy_entity = str(self.get_parameter("buoy_entity_name").value)
+        self._buoy_link = str(self.get_parameter("buoy_link_name").value)
+        self._drone_entity = str(self.get_parameter("drone_entity_name").value)
+        self._drone_link = str(self.get_parameter("drone_link_name").value)
+        self._prefer_entity_id = bool(self.get_parameter("prefer_entity_id").value)
+        self._rest_length_m = float(self.get_parameter("rest_length_m").value)
+        self._spring_k = float(self.get_parameter("spring_k").value)
+        self._damping_c = float(self.get_parameter("damping_c").value)
+        self._max_tension_n = float(self.get_parameter("max_tension_n").value)
+        physics_rate_hz = max(float(self.get_parameter("physics_rate_hz").value), 10.0)
+
         self.tether_state = "ATTACHED"
         self._last_gps_time = None
         self._last_relay_ok_time = None
         self._frames_relayed = 0
         self._ranges_relayed = 0
+        self._last_tension_n = 0.0
+        self._last_visual_update_s = 0.0
+        self._scale_service_supported = True
+
+        # entity -> (x, y, z, qx, qy, qz, qw, stamp_s)
+        self._poses: dict[str, tuple[float, float, float, float, float, float, float, float]] = {}
+        self._vels: dict[str, tuple[float, float, float]] = {}
+        self._entity_ids: dict[str, int] = {}
 
         latch_qos = QoSProfile(
             depth=1,
@@ -44,17 +131,39 @@ class BuoyLinkNode(Node):
             durability=DurabilityPolicy.TRANSIENT_LOCAL,
         )
 
-        # Local autonomy consumes /sensors/camera/image_raw and /sensors/sonar/range_m directly.
         self.create_subscription(Image, "/sensors/camera/image_raw", self._on_camera_frame, 5)
         self.create_subscription(Range, "/sensors/sonar/range_m", self._on_sonar_range, 10)
         self.create_subscription(String, "/tether/state", self._on_tether_state, latch_qos)
+        self.create_subscription(TFMessage, self._pose_topic, self._on_pose_info, 20)
 
         self.gps_pub = self.create_publisher(NavSatFix, "/buoy/gps/fix", 10)
         self.relay_ok_pub = self.create_publisher(Bool, "/buoy/relay/active", 10)
         self.status_pub = self.create_publisher(String, "/buoy/status", latch_qos)
+        self.wrench_pub = self.create_publisher(EntityWrench, self._wrench_topic, 20)
+        self.tension_pub = self.create_publisher(Float64, "/tether/tension_n", 10)
+        self.marker_pub = self.create_publisher(Marker, "/tether/cable_marker", 10)
 
         self.create_timer(1.0 / gps_rate_hz, self._poll_buoy_gps)
         self.create_timer(0.2, self._tick_status)
+        self.create_timer(1.0 / physics_rate_hz, self._tick_tether_wrench)
+
+    def _canonical_entity(self, raw_name: str) -> str | None:
+        base = raw_name.split("::", 1)[0].split("/", 1)[0]
+        if base == self._buoy_entity:
+            return self._buoy_entity
+        if base == self._drone_entity:
+            return self._drone_entity
+        return None
+
+    @staticmethod
+    def _parse_gz_id(frame_id: str) -> int | None:
+        if frame_id.startswith("gz_id:"):
+            try:
+                val = int(frame_id.split(":", 1)[1])
+                return val if val > 0 else None
+            except ValueError:
+                return None
+        return None
 
     def _on_tether_state(self, msg: String) -> None:
         state = msg.data.strip().upper() or "ATTACHED"
@@ -62,9 +171,224 @@ class BuoyLinkNode(Node):
             self.tether_state = state
             if self.tether_state == "DETACHED":
                 self._last_relay_ok_time = None
+                self._last_tension_n = 0.0
 
     def _relay_enabled(self) -> bool:
         return self.tether_state != "DETACHED"
+
+    def _on_pose_info(self, msg: TFMessage) -> None:
+        for tf in msg.transforms:
+            entity = self._canonical_entity(tf.child_frame_id)
+            if entity is None:
+                continue
+            gz_id = self._parse_gz_id(tf.header.frame_id)
+            if gz_id is not None:
+                self._entity_ids[entity] = gz_id
+
+            t = tf.transform.translation
+            r = tf.transform.rotation
+            q_norm = math.sqrt(r.x * r.x + r.y * r.y + r.z * r.z + r.w * r.w)
+            quat = (
+                (r.x / q_norm, r.y / q_norm, r.z / q_norm, r.w / q_norm)
+                if q_norm > 1e-9
+                else (0.0, 0.0, 0.0, 1.0)
+            )
+            stamp_s = tf.header.stamp.sec + tf.header.stamp.nanosec * 1e-9
+
+            prev = self._poses.get(entity)
+            if prev is not None and stamp_s > prev[7]:
+                dt = stamp_s - prev[7]
+                if dt > 1e-4:
+                    self._vels[entity] = (
+                        (t.x - prev[0]) / dt,
+                        (t.y - prev[1]) / dt,
+                        (t.z - prev[2]) / dt,
+                    )
+            self._poses[entity] = (t.x, t.y, t.z, quat[0], quat[1], quat[2], quat[3], stamp_s)
+
+    def _publish_entity_wrench(
+        self,
+        entity_key: str,
+        entity_name: str,
+        force: tuple[float, float, float],
+        torque: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    ) -> None:
+        msg = EntityWrench()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        gz_id = self._entity_ids.get(entity_key)
+        if self._prefer_entity_id and gz_id is not None:
+            msg.entity.id = gz_id
+            msg.entity.type = Entity.MODEL
+        else:
+            msg.entity.name = entity_name
+            msg.entity.type = Entity.LINK
+        msg.wrench.force.x, msg.wrench.force.y, msg.wrench.force.z = force
+        msg.wrench.torque.x, msg.wrench.torque.y, msg.wrench.torque.z = torque
+        self.wrench_pub.publish(msg)
+
+    def _publish_cable_marker(
+        self,
+        p_buoy: tuple[float, float, float],
+        p_drone: tuple[float, float, float],
+    ) -> None:
+        marker = Marker()
+        marker.header.stamp = self.get_clock().now().to_msg()
+        marker.header.frame_id = "world"
+        marker.ns = "tether_cable"
+        marker.id = 0
+        marker.type = Marker.LINE_STRIP
+        marker.action = Marker.ADD if self.tether_state == "ATTACHED" else Marker.DELETE
+        marker.scale.x = 0.036
+        marker.color.r = 0.95
+        marker.color.g = 0.85
+        marker.color.b = 0.20
+        marker.color.a = 1.0
+        marker.points = [
+            Point(x=p_buoy[0], y=p_buoy[1], z=p_buoy[2]),
+            Point(x=p_drone[0], y=p_drone[1], z=p_drone[2]),
+        ]
+        self.marker_pub.publish(marker)
+
+    def _sync_cable_visual(
+        self,
+        p_buoy: tuple[float, float, float],
+        p_drone: tuple[float, float, float],
+        length: float,
+        now_s: float,
+    ) -> None:
+        self._publish_cable_marker(p_buoy, p_drone)
+        if not self._update_cable_visual or length < 1e-3:
+            return
+        if now_s - self._last_visual_update_s < 0.12:
+            return
+        self._last_visual_update_s = now_s
+
+        mx = 0.5 * (p_buoy[0] + p_drone[0])
+        my = 0.5 * (p_buoy[1] + p_drone[1])
+        mz = 0.5 * (p_buoy[2] + p_drone[2])
+        dx = p_drone[0] - p_buoy[0]
+        dy = p_drone[1] - p_buoy[1]
+        dz = p_drone[2] - p_buoy[2]
+        ux, uy, uz = dx / length, dy / length, dz / length
+        qx, qy, qz, qw = _quat_from_z_axis(ux, uy, uz)
+
+        pose_req = (
+            f'name: "{self._cable_model}", '
+            f'position: {{x: {mx:.4f}, y: {my:.4f}, z: {mz:.4f}}}, '
+            f'orientation: {{x: {qx:.5f}, y: {qy:.5f}, z: {qz:.5f}, w: {qw:.5f}}}'
+        )
+        subprocess.Popen(
+            [
+                "gz", "service", "-s", f"/world/{self._world_name}/set_pose",
+                "--reqtype", "gz.msgs.Pose", "--reptype", "gz.msgs.Boolean",
+                "--timeout", "200", "--req", pose_req,
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+        if self._scale_service_supported:
+            scale_req = (
+                f'entity: {{name: "{self._cable_model}", type: MODEL}}, '
+                f'scale: {{x: 1.0, y: 1.0, z: {length:.4f}}}'
+            )
+            proc = subprocess.run(
+                [
+                    "gz", "service", "-s", f"/world/{self._world_name}/set_scale",
+                    "--reqtype", "gz.msgs.EntityScale", "--reptype", "gz.msgs.Boolean",
+                    "--timeout", "150", "--req", scale_req,
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+            if proc.returncode != 0:
+                self._scale_service_supported = False
+
+    def _tick_tether_wrench(self) -> None:
+        tension_msg = Float64()
+        if self.tether_state != "ATTACHED":
+            self._last_tension_n = 0.0
+            tension_msg.data = 0.0
+            self.tension_pub.publish(tension_msg)
+            return
+
+        buoy_pose = self._poses.get(self._buoy_entity)
+        drone_pose = self._poses.get(self._drone_entity)
+        if buoy_pose is None or drone_pose is None:
+            tension_msg.data = 0.0
+            self.tension_pub.publish(tension_msg)
+            return
+
+        q_buoy = (buoy_pose[3], buoy_pose[4], buoy_pose[5], buoy_pose[6])
+        q_drone = (drone_pose[3], drone_pose[4], drone_pose[5], drone_pose[6])
+
+        r_buoy_world = _quat_rotate(q_buoy, self._buoy_outlet_offset)
+        r_drone_world = _quat_rotate(q_drone, self._drone_port_offset)
+
+        p_buoy = (
+            buoy_pose[0] + r_buoy_world[0],
+            buoy_pose[1] + r_buoy_world[1],
+            buoy_pose[2] + r_buoy_world[2],
+        )
+        p_drone = (
+            drone_pose[0] + r_drone_world[0],
+            drone_pose[1] + r_drone_world[1],
+            drone_pose[2] + r_drone_world[2],
+        )
+
+        dx = p_buoy[0] - p_drone[0]
+        dy = p_buoy[1] - p_drone[1]
+        dz = p_buoy[2] - p_drone[2]
+        dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if dist < 1e-6:
+            return
+
+        now_s = self.get_clock().now().nanoseconds * 1e-9
+        self._sync_cable_visual(p_buoy, p_drone, dist, now_s)
+
+        ux, uy, uz = dx / dist, dy / dist, dz / dist
+        stretch = dist - self._rest_length_m
+        if stretch <= 0.0:
+            self._last_tension_n = 0.0
+            tension_msg.data = 0.0
+            self.tension_pub.publish(tension_msg)
+            return
+
+        bv = self._vels.get(self._buoy_entity, (0.0, 0.0, 0.0))
+        dv = self._vels.get(self._drone_entity, (0.0, 0.0, 0.0))
+        rel_v_along = (bv[0] - dv[0]) * ux + (bv[1] - dv[1]) * uy + (bv[2] - dv[2]) * uz
+
+        tension = max(
+            0.0,
+            min(self._max_tension_n, self._spring_k * stretch + self._damping_c * rel_v_along),
+        )
+        self._last_tension_n = tension
+
+        f_drone = (tension * ux, tension * uy, tension * uz)
+        f_buoy = (-f_drone[0], -f_drone[1], -f_drone[2])
+
+        t_drone = (0.0, 0.0, 0.0)
+        t_buoy = (0.0, 0.0, 0.0)
+        if self._apply_port_torque:
+            rx, ry, rz = r_drone_world
+            t_drone = (
+                ry * f_drone[2] - rz * f_drone[1],
+                rz * f_drone[0] - rx * f_drone[2],
+                rx * f_drone[1] - ry * f_drone[0],
+            )
+            bx, by, bz = r_buoy_world
+            t_buoy = (
+                by * f_buoy[2] - bz * f_buoy[1],
+                bz * f_buoy[0] - bx * f_buoy[2],
+                bx * f_buoy[1] - by * f_buoy[0],
+            )
+
+        self._publish_entity_wrench(self._drone_entity, self._drone_link, f_drone, t_drone)
+        self._publish_entity_wrench(self._buoy_entity, self._buoy_link, f_buoy, t_buoy)
+
+        tension_msg.data = tension
+        self.tension_pub.publish(tension_msg)
 
     def _on_camera_frame(self, msg: Image) -> None:
         if not self._relay_enabled():
@@ -90,7 +414,6 @@ class BuoyLinkNode(Node):
         return True
 
     def _poll_buoy_gps(self) -> None:
-        # Replace with the buoy's GPS beacon reader (serial/UDP/NMEA).
         self.publish_buoy_gps(
             lat=self._stub_lat,
             lon=self._stub_lon,
@@ -149,7 +472,8 @@ class BuoyLinkNode(Node):
             f"STATE={self.tether_state}|"
             f"GPS={'OK' if gps_ok else 'STALE'}({gps_mode})|"
             f"RELAY={relay_label}|"
-            f"TX_IMG={self._frames_relayed}|TX_RNG={self._ranges_relayed}"
+            f"TX_IMG={self._frames_relayed}|TX_RNG={self._ranges_relayed}|"
+            f"TENSION_N={self._last_tension_n:.1f}"
         )
         self.status_pub.publish(status)
 

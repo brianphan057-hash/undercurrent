@@ -138,7 +138,7 @@
   <xacro:vertical_thruster name="thruster_mid_left_vert" y_pos="${half_y}"/>
   <xacro:vertical_thruster name="thruster_mid_right_vert" y_pos="${-half_y}"/>
 
-  <!-- Tether attachment point on ROV -->
+  <!-- Reference tether port frame only; buoy/cable visuals live on buoy_tether entity -->
   <link name="tether_port_link"/>
   <joint name="tether_port_joint" type="fixed">
     <parent link="base_link"/>

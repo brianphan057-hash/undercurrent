@@ -12,8 +12,7 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def _build_nodes(context):
-    use_sim_time_str = LaunchConfiguration("use_sim_time").perform(context).strip().lower()
-    use_sim_time = use_sim_time_str == "true"
+    use_sim_time = LaunchConfiguration("use_sim_time").perform(context).strip().lower() == "true"
 
     mode = LaunchConfiguration("mode").perform(context).strip().lower()
     is_untethered = mode in {"untethered", "detached"}
@@ -21,8 +20,14 @@ def _build_nodes(context):
     include_tether = LaunchConfiguration("include_tether").perform(context).strip().lower()
     detachable_tether = LaunchConfiguration("detachable_tether").perform(context).strip().lower()
     tether_length_m = LaunchConfiguration("tether_length_m").perform(context)
+    dangling_length_m = LaunchConfiguration("dangling_length_m").perform(context)
     enable_autonomy = LaunchConfiguration("enable_autonomy").perform(context).strip().lower()
     enable_perception = LaunchConfiguration("enable_perception").perform(context).strip().lower()
+    spawn_buoy_entity = LaunchConfiguration("spawn_buoy_entity").perform(context).strip().lower() == "true"
+    buoy_entity_name = LaunchConfiguration("buoy_entity_name").perform(context)
+    buoy_link_name = LaunchConfiguration("buoy_link_name").perform(context)
+    drone_link_name = LaunchConfiguration("drone_link_name").perform(context)
+    world_name = LaunchConfiguration("world_name").perform(context)
 
     tether_attached_raw = LaunchConfiguration("tether_attached").perform(context).strip().lower()
     tether_attached = (
@@ -42,18 +47,12 @@ def _build_nodes(context):
     robot_description = Command([
         FindExecutable(name="xacro"),
         " ",
-        PathJoinSubstitution([FindPackageShare("drone"), "urdf", "tether_surface.xacro"]),
-        " include_tether:=",
-        include_tether,
-        " tether_attached:=",
-        tether_attached,
-        " tether_length_m:=",
-        tether_length_m,
+        PathJoinSubstitution([FindPackageShare("drone"), "urdf", "drone.urdf.xacro"]),
     ])
 
     sim_param = {"use_sim_time": use_sim_time}
 
-    return [
+    nodes = [
         Node(
             package="robot_state_publisher",
             executable="robot_state_publisher",
@@ -132,9 +131,49 @@ def _build_nodes(context):
             executable="buoy_link_node",
             name="buoy_link_node",
             output="screen",
-            parameters=[sim_param],
+            parameters=[{
+                "world_name": world_name,
+                "buoy_entity_name": buoy_entity_name,
+                "buoy_link_name": buoy_link_name,
+                "drone_link_name": drone_link_name,
+                "update_cable_visual": False,
+                **sim_param,
+            }],
         ),
     ]
+
+    if spawn_buoy_entity:
+        buoy_description = Command([
+            FindExecutable(name="xacro"),
+            " ",
+            PathJoinSubstitution([FindPackageShare("drone"), "urdf", "buoy_tether.urdf.xacro"]),
+            " include_tether:=",
+            include_tether,
+            " tether_attached:=",
+            tether_attached,
+            " tether_length_m:=",
+            tether_length_m,
+            " dangling_length_m:=",
+            dangling_length_m,
+        ])
+        nodes.append(
+            Node(
+                package="ros_gz_sim",
+                executable="create",
+                name="create_buoy_tether",
+                output="screen",
+                arguments=[
+                    "-world", world_name,
+                    "-name", buoy_entity_name,
+                    "-string", buoy_description,
+                    "-x", "-0.12",
+                    "-y", "0.0",
+                    "-z", tether_length_m,
+                ],
+            )
+        )
+
+    return nodes
 
 
 def generate_launch_description() -> LaunchDescription:
@@ -145,9 +184,15 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("detachable_tether", default_value="true"),
         DeclareLaunchArgument("tether_attached", default_value="auto"),
         DeclareLaunchArgument("tether_length_m", default_value="1.5"),
+        DeclareLaunchArgument("dangling_length_m", default_value="1.2"),
         DeclareLaunchArgument("initial_tether_state", default_value="AUTO"),
         DeclareLaunchArgument("power_source", default_value="AUTO"),
         DeclareLaunchArgument("enable_autonomy", default_value="true"),
         DeclareLaunchArgument("enable_perception", default_value="true"),
+        DeclareLaunchArgument("spawn_buoy_entity", default_value="false"),
+        DeclareLaunchArgument("buoy_entity_name", default_value="buoy_tether"),
+        DeclareLaunchArgument("buoy_link_name", default_value="buoy_tether::buoy_link"),
+        DeclareLaunchArgument("drone_link_name", default_value="drone::base_link"),
+        DeclareLaunchArgument("world_name", default_value="default"),
         OpaqueFunction(function=_build_nodes),
     ])
