@@ -9,8 +9,11 @@ from launch.actions import (
     ExecuteProcess,
     IncludeLaunchDescription,
     OpaqueFunction,
+    RegisterEventHandler,
+    Shutdown,
     TimerAction,
 )
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -252,16 +255,30 @@ def _build_sim_actions(context):
     if not os.path.isfile(buoy_xacro):
         raise FileNotFoundError(f"Missing installed xacro file: {buoy_xacro}")
 
-    gz_sim = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource([
-            FindPackageShare("ros_gz_sim"),
-            "/launch/gz_sim.launch.py",
-        ]),
-        launch_arguments={
-            "gz_args": f"-r -v 3 {world_path}",
-            "on_exit_shutdown": "true",
-        }.items(),
+    headless = LaunchConfiguration("headless").perform(context).strip().lower() == "true"
+    gz_verbosity = LaunchConfiguration("gz_verbosity").perform(context).strip()
+
+    gz_server = ExecuteProcess(
+        cmd=["gz", "sim", "-s", "-r", "-v", gz_verbosity, world_path],
+        name="gz_server",
+        output="screen",
     )
+
+    gz_server_exit_handler = RegisterEventHandler(
+        OnProcessExit(
+            target_action=gz_server,
+            on_exit=[Shutdown(reason="Gazebo server exited")],
+        )
+    )
+
+    gui_env = {"QT_QPA_PLATFORM": os.environ.get("QT_QPA_PLATFORM", "xcb")}
+    gz_gui = ExecuteProcess(
+        cmd=["gz", "sim", "-g", "-v", gz_verbosity],
+        name="gz_gui",
+        output="screen",
+        additional_env=gui_env,
+    )
+    delayed_gz_gui = TimerAction(period=1.5, actions=[gz_gui])
 
     stack = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(drone_launch),
@@ -331,12 +348,15 @@ def _build_sim_actions(context):
     )
 
     actions = [
-        gz_sim,
+        gz_server,
+        gz_server_exit_handler,
         stack,
         spawn_rov,
         bridge,
         delayed_relays,
     ]
+    if not headless:
+        actions.insert(2, delayed_gz_gui)
 
     if not is_untethered:
         buoy_urdf_path = os.path.join(tempfile.gettempdir(), f"{buoy_name_str}_{mode_str}.urdf")
@@ -381,7 +401,7 @@ def _build_sim_actions(context):
             ],
         )
         spawn_buoy = TimerAction(period=spawn_delay + 1.0, actions=[spawn_buoy_node])
-        actions.insert(3, spawn_buoy)
+        actions.append(spawn_buoy)
 
     return actions
 
@@ -400,5 +420,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("spawn_delay", default_value="4.0"),
         DeclareLaunchArgument("wrench_target_name", default_value="drone::base_link"),
         DeclareLaunchArgument("wrench_target_type", default_value="3"),
+        DeclareLaunchArgument("headless", default_value="false"),
+        DeclareLaunchArgument("gz_verbosity", default_value="3"),
         OpaqueFunction(function=_build_sim_actions),
     ])
