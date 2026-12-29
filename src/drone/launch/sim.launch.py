@@ -242,11 +242,13 @@ def _build_sim_actions(context):
     wrench_target_name = LaunchConfiguration("wrench_target_name").perform(context)
     wrench_target_type = LaunchConfiguration("wrench_target_type").perform(context)
 
-    world_path = PathJoinSubstitution([pkg_share, "worlds", "tank_test.sdf"])
+    world_path = os.path.join(pkg_share_dir, "worlds", "tank_test.sdf")
     bridge_config = PathJoinSubstitution([pkg_share, "config", "gz_bridge.yaml"])
     drone_launch = PathJoinSubstitution([pkg_share, "launch", "drone.launch.py"])
     buoy_xacro = os.path.join(pkg_share_dir, "urdf", "buoy_tether.urdf.xacro")
 
+    if not os.path.isfile(world_path):
+        raise FileNotFoundError(f"Missing installed world file: {world_path}")
     if not os.path.isfile(buoy_xacro):
         raise FileNotFoundError(f"Missing installed xacro file: {buoy_xacro}")
 
@@ -256,7 +258,8 @@ def _build_sim_actions(context):
             "/launch/gz_sim.launch.py",
         ]),
         launch_arguments={
-            "gz_args": ["-r ", world_path],
+            "gz_args": f"-r -v 3 {world_path}",
+            "on_exit_shutdown": "true",
         }.items(),
     )
 

@@ -11,9 +11,11 @@ class TetherLatch(Node):
     def __init__(self) -> None:
         super().__init__("tether_latch")
         self.declare_parameter("detachable_tether", True)
+        self.declare_parameter("initial_tether_state", "ATTACHED")
         self._detachable = bool(self.get_parameter("detachable_tether").value)
+        initial_state = str(self.get_parameter("initial_tether_state").value).strip().upper()
 
-        self.state = "ATTACHED"
+        self.state = initial_state if initial_state in {"ATTACHED", "DETACHED", "DOCKING"} else "ATTACHED"
         self.leak_active = False
         self.battery_pct = 100.0
 

@@ -22,7 +22,6 @@ setup(
     maintainer_email="brianphan057@gmail.com",
     description="ROS 2 nodes, launch files, and URDFs for the tethered/detachable Lifeline ROV.",
     license="Apache-2.0",
-    tests_require=["pytest"],
     entry_points={
         "console_scripts": [
             "autonomy_node = drone.autonomy_node:main",
