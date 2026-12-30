@@ -119,7 +119,10 @@ def _build_nodes(context):
             executable="camera",
             name="camera",
             output="screen",
-            parameters=[sim_param],
+            parameters=[{
+                "allow_synthetic_stub": not use_sim_time,
+                **sim_param,
+            }],
             condition=IfCondition(LaunchConfiguration("enable_perception")),
         ),
         Node(
@@ -127,8 +130,19 @@ def _build_nodes(context):
             executable="sonar",
             name="sonar",
             output="screen",
-            parameters=[sim_param],
+            parameters=[{
+                "allow_synthetic_stub": not use_sim_time,
+                **sim_param,
+            }],
             condition=IfCondition(LaunchConfiguration("enable_perception")),
+        ),
+        Node(
+            package="drone",
+            executable="sensor_viewer",
+            name="sensor_viewer",
+            output="screen",
+            parameters=[sim_param],
+            condition=IfCondition(LaunchConfiguration("view_sensors")),
         ),
         Node(
             package="drone",
@@ -194,6 +208,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("power_source", default_value="AUTO"),
         DeclareLaunchArgument("enable_autonomy", default_value="true"),
         DeclareLaunchArgument("enable_perception", default_value="true"),
+        DeclareLaunchArgument("view_sensors", default_value="false"),
         DeclareLaunchArgument("spawn_buoy_entity", default_value="false"),
         DeclareLaunchArgument("buoy_entity_name", default_value="buoy_tether"),
         DeclareLaunchArgument("buoy_link_name", default_value="buoy_tether::buoy_link"),

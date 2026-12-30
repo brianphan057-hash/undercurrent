@@ -29,6 +29,7 @@ setup(
             "camera = drone.camera:main",
             "flight_controller = drone.flight_controller:main",
             "sensors = drone.sensors:main",
+            "sensor_viewer = drone.sensor_viewer:main",
             "sonar = drone.sonar:main",
             "tether_latch = drone.tether_latch:main",
             "thermal_monitoring = drone.thermal_monitoring:main",

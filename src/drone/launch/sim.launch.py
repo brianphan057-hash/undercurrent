@@ -280,6 +280,13 @@ def _build_sim_actions(context):
     )
     delayed_gz_gui = TimerAction(period=1.5, actions=[gz_gui])
 
+    view_sensors_raw = LaunchConfiguration("view_sensors").perform(context).strip().lower()
+    view_sensors = (
+        ("false" if headless else "true")
+        if view_sensors_raw == "auto"
+        else view_sensors_raw
+    )
+
     stack = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(drone_launch),
         launch_arguments={
@@ -290,6 +297,7 @@ def _build_sim_actions(context):
             "buoy_link_name": buoy_link_name,
             "drone_link_name": drone_link_name,
             "spawn_buoy_entity": "false",
+            "view_sensors": view_sensors,
         }.items(),
     )
 
@@ -420,6 +428,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("wrench_target_name", default_value="drone::base_link"),
         DeclareLaunchArgument("wrench_target_type", default_value="3"),
         DeclareLaunchArgument("headless", default_value="false"),
+        DeclareLaunchArgument("view_sensors", default_value="auto"),
         DeclareLaunchArgument("gz_verbosity", default_value="3"),
         OpaqueFunction(function=_build_sim_actions),
     ])
