@@ -154,6 +154,8 @@ def _build_nodes(context):
                 "buoy_entity_name": buoy_entity_name,
                 "buoy_link_name": buoy_link_name,
                 "drone_link_name": drone_link_name,
+                "rest_length_m": float(tether_length_m),
+                "publish_tf": use_sim_time,
                 "update_cable_visual": False,
                 "enable_software_tether_wrench": False,
                 **sim_param,
