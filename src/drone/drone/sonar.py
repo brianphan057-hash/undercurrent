@@ -20,7 +20,7 @@ class SonarNode(Node):
         self.declare_parameter("image_size", 400)
         self.declare_parameter("scan_topic", "/sensors/sonar/scan")
         self.declare_parameter("image_topic", "/sensors/sonar/image_raw")
-        self.declare_parameter("allow_synthetic_stub", True)
+        self.declare_parameter("allow_synthetic_stub", False)
 
         self._frame_id = str(self.get_parameter("frame_id").value)
         self._min_range_m = float(self.get_parameter("min_range_m").value)

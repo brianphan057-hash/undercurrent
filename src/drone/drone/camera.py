@@ -17,7 +17,7 @@ class CameraNode(Node):
         self.declare_parameter("stale_timeout_sec", 1.0)
         self.declare_parameter("frame_width", 320)
         self.declare_parameter("frame_height", 240)
-        self.declare_parameter("allow_synthetic_stub", True)
+        self.declare_parameter("allow_synthetic_stub", False)
 
         self._frame_id = str(self.get_parameter("frame_id").value)
         self._tethered_fps = float(self.get_parameter("tethered_fps").value)
@@ -112,6 +112,10 @@ class CameraNode(Node):
 
     def _capture_and_publish(self) -> None:
         if self.image_pub is None:
+            return
+        # Never interleave synthetic stub frames with a real camera publisher
+        # (for example ros_gz_bridge running in WSL alongside Windows RViz2).
+        if self.count_publishers("/sensors/camera/image_raw") > 1:
             return
         msg = self._read_frame()
         if msg is None:

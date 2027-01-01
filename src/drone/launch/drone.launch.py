@@ -15,6 +15,11 @@ from launch_ros.substitutions import FindPackageShare
 def _build_nodes(context):
     use_sim_time = LaunchConfiguration("use_sim_time").perform(context).strip().lower() == "true"
 
+    allow_synthetic_stub = (
+        LaunchConfiguration("allow_synthetic_stub").perform(context).strip().lower() == "true"
+    )
+    use_stub = allow_synthetic_stub and (not use_sim_time)
+
     mode = LaunchConfiguration("mode").perform(context).strip().lower()
     is_untethered = mode in {"untethered", "detached"}
 
@@ -162,7 +167,7 @@ def _build_nodes(context):
             name="camera",
             output="screen",
             parameters=[{
-                "allow_synthetic_stub": not use_sim_time,
+                "allow_synthetic_stub": use_stub,
                 **sim_param,
             }],
             condition=IfCondition(LaunchConfiguration("enable_perception")),
@@ -173,7 +178,7 @@ def _build_nodes(context):
             name="sonar",
             output="screen",
             parameters=[{
-                "allow_synthetic_stub": not use_sim_time,
+                "allow_synthetic_stub": use_stub,
                 **sim_param,
             }],
             condition=IfCondition(LaunchConfiguration("enable_perception")),
@@ -253,6 +258,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("power_source", default_value="AUTO"),
         DeclareLaunchArgument("enable_autonomy", default_value="true"),
         DeclareLaunchArgument("enable_perception", default_value="true"),
+        DeclareLaunchArgument("allow_synthetic_stub", default_value="false"),
         DeclareLaunchArgument("view_sensors", default_value="false"),
         DeclareLaunchArgument("use_rviz", default_value="false"),
         DeclareLaunchArgument("spawn_buoy_entity", default_value="false"),

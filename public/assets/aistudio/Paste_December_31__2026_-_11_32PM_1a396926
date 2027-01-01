@@ -1,0 +1,171 @@
+[robot_state_publisher-3] [WARN] [1798785069.470120901] [kdl_parser]: The root link buoy_link has an inertia specified in the URDF, but KDL does not support a root link with an inertia.  As a workaround, you can add an extra dummy link to your URDF.
+[robot_state_publisher-3] [INFO] [1798785069.470614501] [buoy_state_publisher]: Robot initialized
+[robot_state_publisher-2] [WARN] [1798785069.473954302] [kdl_parser]: The root link base_link has an inertia specified in the URDF, but KDL does not support a root link with an inertia.  As a workaround, you can add an extra dummy link to your URDF.
+[robot_state_publisher-2] [INFO] [1798785069.474356102] [robot_state_publisher]: Robot initialized
+[INFO] [gz_gui-15]: process started with pid [2048]
+[parameter_bridge-14] [INFO] [1798785071.450326280] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/clock (gz.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
+[parameter_bridge-14] [INFO] [1798785071.476981583] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/drone/camera/image_raw (gz.msgs.Image) -> /sensors/camera/image_raw (sensor_msgs/msg/Image)] (Lazy 0)
+[parameter_bridge-14] [INFO] [1798785071.519493789] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/drone/sonar/scan (gz.msgs.LaserScan) -> /sensors/sonar/scan (sensor_msgs/msg/LaserScan)] (Lazy 0)
+[parameter_bridge-14] [INFO] [1798785071.539242392] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/world/default/model/buoy_tether/link/buoy_link/sensor/navsat/navsat (gz.msgs.NavSat) -> /buoy/gps/fix (sensor_msgs/msg/NavSatFix)] (Lazy 0)
+[parameter_bridge-14] [INFO] [1798785071.563625896] [ros_gz_bridge]: Creating ROS->GZ Bridge: [/world/default/wrench (ros_gz_interfaces/msg/EntityWrench) -> /world/default/wrench (gz.msgs.EntityWrench)] (Lazy 0)
+[gz_server-1] (2026-12-31 23:31:11.656) [info] [gz.cc:407] Gazebo Sim Server v10.7.0
+[gz_server-1] (2026-12-31 23:31:11.840) [info] [ServerPrivate.cc:697] Loading SDF world file[/home/brian_chung_phan/.undercurrent_gz_install/drone/share/drone/worlds/tank_test.sdf].
+[gz_gui-15] (2026-12-31 23:31:11.910) [info] [Gui.cc:339] Gazebo Sim GUI    v10.7.0
+[gz_gui-15] (2026-12-31 23:31:12.106) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/Main.qml' in resource file system. This is not fully supported and may not work
+[INFO] [create-16]: process started with pid [2174]
+[create-16] [INFO] [1798785073.329400844] [ros_gz_sim]: Waiting messages on topic [robot_description].
+[INFO] [create-17]: process started with pid [2192]
+[sensor_viewer-12] [sensor_viewer] tkinter unavailable (No module named 'tkinter'). Use: ros2 run rqt_image_view rqt_image_view
+[gz_server-1] (2026-12-31 23:31:13.691) [info] [SystemManager.cc:54] Serving entity system service on [/entity/system/add]
+[gz_server-1] (2026-12-31 23:31:13.720) [info] [SimulationRunner.cc:347] Serving world controls on [/world/default/control], [/world/default/control/state] and [/world/default/playback/control]
+[gz_server-1] (2026-12-31 23:31:13.723) [info] [SimulationRunner.cc:373] Serving GUI information on [/world/default/gui/info]
+[gz_server-1] (2026-12-31 23:31:13.723) [info] [SimulationRunner.cc:376] World [default] initialized with [1ms] physics profile.
+[gz_server-1] (2026-12-31 23:31:13.729) [info] [SimulationRunner.cc:383] Serving world SDF generation service on [/world/default/generate_world_sdf]
+[gz_server-1] (2026-12-31 23:31:13.739) [info] [ServerPrivate.cc:357] Serving world names on [/gazebo/worlds]
+[gz_server-1] (2026-12-31 23:31:13.743) [info] [ServerPrivate.cc:370] Resource path add service on [/gazebo/resource_paths/add].
+[gz_server-1] (2026-12-31 23:31:13.744) [info] [ServerPrivate.cc:383] Resource path get service on [/gazebo/resource_paths/get].
+[gz_server-1] (2026-12-31 23:31:13.745) [info] [ServerPrivate.cc:398] Resource path resolve service on [/gazebo/resource_paths/resolve].
+[gz_server-1] (2026-12-31 23:31:13.745) [info] [ServerPrivate.cc:412] Resource paths published on [/gazebo/resource_paths].
+[gz_server-1] (2026-12-31 23:31:13.746) [info] [ServerPrivate.cc:425] Server control service on [/server_control].
+[gz_server-1] (2026-12-31 23:31:13.756) [info] [SimulationRunner.cc:875] Found no publishers on /stats, adding root stats topic
+[gz_server-1] (2026-12-31 23:31:13.762) [info] [SimulationRunner.cc:909] Found no publishers on /clock, adding root clock topic
+[INFO] [sensor_viewer-12]: process has finished cleanly [pid 1950]
+[INFO] [wrench_stamped_to_wrench-18]: process started with pid [2323]
+[INFO] [gz_pose_relay-19]: process started with pid [2324]
+[create-16] [INFO] [1798785077.401971966] [ros_gz_sim]: Entity creation successful.
+[create-17] [INFO] [1798785077.521993390] [create_buoy_tether]: Entity creation successful.
+[gz_server-1] (2026-12-31 23:31:17.522) [info] [UserCommands.cc:751] Create service on [/world/default/create_multiple] (async)
+[gz_server-1] (2026-12-31 23:31:17.522) [info] [UserCommands.cc:753] Create service on [/world/default/create_multiple/blocking] (blocking)
+[gz_server-1] (2026-12-31 23:31:17.522) [info] [UserCommands.cc:751] Remove service on [/world/default/remove] (async)
+[gz_server-1] (2026-12-31 23:31:17.522) [info] [UserCommands.cc:753] Remove service on [/world/default/remove/blocking] (blocking)
+[gz_server-1] (2026-12-31 23:31:17.522) [info] [UserCommands.cc:751] Pose service on [/world/default/set_pose] (async)
+[gz_server-1] (2026-12-31 23:31:17.522) [info] [UserCommands.cc:753] Pose service on [/world/default/set_pose/blocking] (blocking)
+[gz_server-1] (2026-12-31 23:31:17.523) [info] [UserCommands.cc:751] Pose service on [/world/default/set_pose_vector] (async)
+[gz_server-1] (2026-12-31 23:31:17.523) [info] [UserCommands.cc:753] Pose service on [/world/default/set_pose_vector/blocking] (blocking)
+[gz_server-1] (2026-12-31 23:31:17.523) [info] [UserCommands.cc:751] Light configuration service on [/world/default/light_config] (async)
+[gz_server-1] (2026-12-31 23:31:17.523) [info] [UserCommands.cc:753] Light configuration service on [/world/default/light_config/blocking] (blocking)
+[gz_server-1] (2026-12-31 23:31:17.524) [info] [UserCommands.cc:751] Physics service on [/world/default/set_physics] (async)
+[gz_server-1] (2026-12-31 23:31:17.525) [info] [UserCommands.cc:753] Physics service on [/world/default/set_physics/blocking] (blocking)
+[gz_server-1] (2026-12-31 23:31:17.527) [info] [UserCommands.cc:751] SphericalCoordinates service on [/world/default/set_spherical_coordinates] (async)
+[gz_server-1] (2026-12-31 23:31:17.528) [info] [UserCommands.cc:753] SphericalCoordinates service on [/world/default/set_spherical_coordinates/blocking] (blocking)
+[gz_server-1] (2026-12-31 23:31:17.528) [info] [UserCommands.cc:751] Enable collision service on [/world/default/enable_collision] (async)
+[gz_server-1] (2026-12-31 23:31:17.528) [info] [UserCommands.cc:753] Enable collision service on [/world/default/enable_collision/blocking] (blocking)
+[gz_server-1] (2026-12-31 23:31:17.529) [info] [UserCommands.cc:751] Disable collision service on [/world/default/disable_collision] (async)
+[gz_server-1] (2026-12-31 23:31:17.529) [info] [UserCommands.cc:753] Disable collision service on [/world/default/disable_collision/blocking] (blocking)
+[gz_server-1] (2026-12-31 23:31:17.531) [info] [UserCommands.cc:751] Material service on [/world/default/visual_config] (async)
+[gz_server-1] (2026-12-31 23:31:17.531) [info] [UserCommands.cc:753] Material service on [/world/default/visual_config/blocking] (blocking)
+[gz_server-1] (2026-12-31 23:31:17.537) [info] [UserCommands.cc:751] Material service on [/world/default/wheel_slip] (async)
+[gz_server-1] (2026-12-31 23:31:17.537) [info] [UserCommands.cc:753] Material service on [/world/default/wheel_slip/blocking] (blocking)
+[INFO] [create-16]: process has finished cleanly [pid 2174]
+[gz_server-1] (2026-12-31 23:31:17.875) [info] [ApplyLinkWrench.cc:209] Listening to instantaneous wrench commands in [/world/default/wrench]
+[gz_server-1] (2026-12-31 23:31:17.875) [info] [ApplyLinkWrench.cc:220] Listening to persistent wrench commands in [/world/default/wrench/persistent]
+[gz_server-1] (2026-12-31 23:31:17.875) [info] [ApplyLinkWrench.cc:231] Listening to wrench clear commands in [/world/default/wrench/clear]
+[gz_server-1] (2026-12-31 23:31:17.891) [info] [LevelManager.cc:646] Loaded level [default]
+[INFO] [create-17]: process has finished cleanly [pid 2192]
+[gz_gui-15] (2026-12-31 23:31:18.132) [warning] [Application.cc:923] [GUI] [QT] qrc:qml/Main.qml:163:11: QML ToolBar (parent or ancestor of Material): Binding loop detected for property "foreground":
+[gz_gui-15] qrc:qml/Main.qml:165:5
+[gz_server-1] Warning [Utils.cc:132] [/sdf/model[@name="lifeline_drone"]/link[@name="base_link"]/sensor[@name="front_camera"]/gz_frame_id:<urdf-string>:L0]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gz_server-1] Warning [Utils.cc:132] [/sdf/model[@name="lifeline_drone"]/link[@name="base_link"]/sensor[@name="front_sonar"]/gz_frame_id:<urdf-string>:L0]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gz_server-1] (2026-12-31 23:31:18.669) [info] [RenderEngineManager.cc:513] Loading plugin [gz-rendering-ogre2]
+[gz_gui-15] (2026-12-31 23:31:18.675) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_server-1] (2026-12-31 23:31:18.754) [info] [SceneBroadcaster.cc:654] Serving scene information on [/world/default/scene/info]
+[gz_server-1] (2026-12-31 23:31:18.754) [info] [SceneBroadcaster.cc:663] Serving graph information on [/world/default/scene/graph]
+[gz_server-1] (2026-12-31 23:31:18.754) [info] [SceneBroadcaster.cc:674] Serving full state on [/world/default/state]
+[gz_server-1] (2026-12-31 23:31:18.754) [info] [SceneBroadcaster.cc:683] Serving full state (async) on [/world/default/state_async]
+[gz_server-1] (2026-12-31 23:31:18.755) [info] [SceneBroadcaster.cc:691] Publishing scene information on [/world/default/scene/info]
+[gz_server-1] (2026-12-31 23:31:18.755) [info] [SceneBroadcaster.cc:700] Publishing entity deletions on [/world/default/scene/deletion]
+[gz_server-1] (2026-12-31 23:31:18.755) [info] [SceneBroadcaster.cc:709] Publishing state changes on [/world/default/state]
+[gz_server-1] (2026-12-31 23:31:18.755) [info] [SceneBroadcaster.cc:720] Publishing pose messages on [/world/default/pose/info]
+[gz_server-1] (2026-12-31 23:31:18.755) [info] [SceneBroadcaster.cc:731] Publishing dynamic pose messages on [/world/default/dynamic_pose/info]
+[gz_gui-15] (2026-12-31 23:31:19.041) [info] [Application.cc:756] [GUI] Added plugin [3D View] to main window
+[gz_gui-15] (2026-12-31 23:31:19.046) [info] [Application.cc:653] [GUI] Loaded plugin [MinimalScene] from path [/opt/ros/lyrical/opt/gz_gui_vendor/lib/gz-gui-10/plugins/libMinimalScene.so]
+[gz_gui-15] (2026-12-31 23:31:19.077) [info] [EntityContextMenu.cc:134] [GUI] Currently tracking topic on [/gui/currently_tracked]
+[gz_gui-15] (2026-12-31 23:31:19.163) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:19.243) [info] [Application.cc:756] [GUI] Added plugin [Entity Context Menu] to main window
+[gz_gui-15] (2026-12-31 23:31:19.243) [info] [Application.cc:653] [GUI] Loaded plugin [EntityContextMenuPlugin] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libEntityContextMenuPlugin.so]
+[gz_server-1] MESA-EGL: warning: failed to open /dev/dri/renderD128: Permission denied
+[gz_server-1] MESA-EGL: warning: failed to open /dev/dri/renderD128: Permission denied
+[gz_server-1] MESA-EGL: warning: failed to open /dev/dri/card0: Permission denied
+[gz_gui-15] (2026-12-31 23:31:19.865) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:19.990) [info] [Application.cc:756] [GUI] Added plugin [Scene Manager] to main window
+[gz_gui-15] (2026-12-31 23:31:19.990) [info] [Application.cc:653] [GUI] Loaded plugin [GzSceneManager] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libGzSceneManager.so]
+[gz_gui-15] (2026-12-31 23:31:20.007) [info] [InteractiveViewControl.cc:409] [GUI] Camera view controller topic advertised on [/gui/camera/view_control]
+[gz_gui-15] (2026-12-31 23:31:20.008) [info] [InteractiveViewControl.cc:417] [GUI] Camera reference visual topic advertised on [/gui/camera/view_control/reference_visual]
+[gz_gui-15] (2026-12-31 23:31:20.008) [info] [InteractiveViewControl.cc:427] [GUI] Camera view control sensitivity advertised on [/gui/camera/view_control/sensitivity]
+[gz_gui-15] (2026-12-31 23:31:20.008) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:20.094) [info] [Application.cc:756] [GUI] Added plugin [Interactive view control] to main window
+[gz_gui-15] (2026-12-31 23:31:20.095) [info] [Application.cc:653] [GUI] Loaded plugin [InteractiveViewControl] from path [/opt/ros/lyrical/opt/gz_gui_vendor/lib/gz-gui-10/plugins/libInteractiveViewControl.so]
+[gz_gui-15] (2026-12-31 23:31:20.106) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:20.161) [info] [Application.cc:756] [GUI] Added plugin [Camera tracking] to main window
+[gz_gui-15] (2026-12-31 23:31:20.161) [info] [Application.cc:653] [GUI] Loaded plugin [CameraTracking] from path [/opt/ros/lyrical/opt/gz_gui_vendor/lib/gz-gui-10/plugins/libCameraTracking.so]
+[gz_gui-15] (2026-12-31 23:31:20.195) [info] [MarkerManager.cc:752] [GUI] Listening to stats on [/world/default/stats]
+[gz_gui-15] (2026-12-31 23:31:20.196) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:20.264) [info] [Application.cc:756] [GUI] Added plugin [Marker Manager] to main window
+[gz_gui-15] (2026-12-31 23:31:20.265) [info] [Application.cc:653] [GUI] Loaded plugin [MarkerManager] from path [/opt/ros/lyrical/opt/gz_gui_vendor/lib/gz-gui-10/plugins/libMarkerManager.so]
+[gz_gui-15] (2026-12-31 23:31:20.308) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:20.402) [info] [Application.cc:756] [GUI] Added plugin [Select entities] to main window
+[gz_gui-15] (2026-12-31 23:31:20.402) [info] [Application.cc:653] [GUI] Loaded plugin [SelectEntities] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libSelectEntities.so]
+[gz_gui-15] (2026-12-31 23:31:20.496) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:20.653) [info] [Application.cc:756] [GUI] Added plugin [Spawn] to main window
+[gz_gui-15] (2026-12-31 23:31:20.653) [info] [Application.cc:653] [GUI] Loaded plugin [Spawn] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libSpawn.so]
+[gz_gui-15] (2026-12-31 23:31:20.688) [info] [VisualizationCapabilities.cc:2850] [GUI] View as transparent service on [/gui/view/transparent]
+[gz_gui-15] (2026-12-31 23:31:20.689) [info] [VisualizationCapabilities.cc:2857] [GUI] View as wireframes service on [/gui/view/wireframes]
+[gz_gui-15] (2026-12-31 23:31:20.689) [info] [VisualizationCapabilities.cc:2864] [GUI] View center of mass service on [/gui/view/com]
+[gz_gui-15] (2026-12-31 23:31:20.689) [info] [VisualizationCapabilities.cc:2871] [GUI] View inertia service on [/gui/view/inertia]
+[gz_gui-15] (2026-12-31 23:31:20.689) [info] [VisualizationCapabilities.cc:2879] [GUI] View collisions service on [/gui/view/collisions]
+[gz_gui-15] (2026-12-31 23:31:20.689) [info] [VisualizationCapabilities.cc:2887] [GUI] View joints service on [/gui/view/joints]
+[gz_gui-15] (2026-12-31 23:31:20.690) [info] [VisualizationCapabilities.cc:2894] [GUI] View frames service on [/gui/view/frames]
+[gz_gui-15] (2026-12-31 23:31:20.690) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:20.776) [info] [Application.cc:756] [GUI] Added plugin [Visualization capabilities] to main window
+[gz_gui-15] (2026-12-31 23:31:20.776) [info] [Application.cc:653] [GUI] Loaded plugin [VisualizationCapabilities] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libVisualizationCapabilities.so]
+[gz_gui-15] (2026-12-31 23:31:20.893) [info] [WorldControl.cc:152] [GUI] Using world control service [/world/default/control]
+[gz_gui-15] (2026-12-31 23:31:20.894) [info] [WorldControl.cc:225] [GUI] Listening to stats on [/world/default/stats]
+[gz_gui-15] (2026-12-31 23:31:20.894) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:21.010) [info] [Application.cc:756] [GUI] Added plugin [World control] to main window
+[gz_gui-15] (2026-12-31 23:31:21.011) [info] [Application.cc:653] [GUI] Loaded plugin [WorldControl] from path [/opt/ros/lyrical/opt/gz_gui_vendor/lib/gz-gui-10/plugins/libWorldControl.so]
+[gz_gui-15] (2026-12-31 23:31:21.097) [info] [WorldStats.cc:156] [GUI] Listening to stats on [/world/default/stats]
+[gz_gui-15] (2026-12-31 23:31:21.108) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:21.338) [info] [Application.cc:756] [GUI] Added plugin [World stats] to main window
+[gz_gui-15] (2026-12-31 23:31:21.339) [info] [Application.cc:653] [GUI] Loaded plugin [WorldStats] from path [/opt/ros/lyrical/opt/gz_gui_vendor/lib/gz-gui-10/plugins/libWorldStats.so]
+[gz_gui-15] (2026-12-31 23:31:21.421) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:21.587) [info] [Application.cc:756] [GUI] Added plugin [Shapes] to main window
+[gz_gui-15] (2026-12-31 23:31:21.587) [info] [Application.cc:653] [GUI] Loaded plugin [Shapes] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libShapes.so]
+[gz_gui-15] (2026-12-31 23:31:21.610) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:21.729) [info] [Application.cc:756] [GUI] Added plugin [Lights] to main window
+[gz_gui-15] (2026-12-31 23:31:21.729) [info] [Application.cc:653] [GUI] Loaded plugin [Lights] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libLights.so]
+[gz_gui-15] (2026-12-31 23:31:21.923) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:21.986) [info] [Application.cc:756] [GUI] Added plugin [Transform control] to main window
+[gz_gui-15] (2026-12-31 23:31:21.987) [info] [Application.cc:653] [GUI] Loaded plugin [TransformControl] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libTransformControl.so]
+[gz_gui-15] (2026-12-31 23:31:22.055) [info] [Screenshot.cc:97] [GUI] Screenshot service on [/gui/screenshot]
+[gz_gui-15] (2026-12-31 23:31:22.055) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:22.112) [info] [Application.cc:756] [GUI] Added plugin [Screenshot] to main window
+[gz_gui-15] (2026-12-31 23:31:22.113) [info] [Application.cc:653] [GUI] Loaded plugin [Screenshot] from path [/opt/ros/lyrical/opt/gz_gui_vendor/lib/gz-gui-10/plugins/libScreenshot.so]
+[gz_gui-15] (2026-12-31 23:31:22.147) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:22.299) [info] [Application.cc:756] [GUI] Added plugin [Copy/Paste] to main window
+[gz_gui-15] (2026-12-31 23:31:22.299) [info] [Application.cc:653] [GUI] Loaded plugin [CopyPaste] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libCopyPaste.so]
+[gz_gui-15] (2026-12-31 23:31:22.479) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_server-1] (2026-12-31 23:31:22.556) [warning] [Sensor.cc:189] //sensor/gz_frame_id is deprecated. Please use //sensor/frame_id instead.
+[gz_server-1] (2026-12-31 23:31:22.558) [warning] [Ogre2Camera.cc:423] Ogre2Camera::SetVisibilityMask: Mask bits c0000000 are set but will be ignored as they conflict with the reserved bits used internally by the ogre2 backend.
+[gz_server-1] (2026-12-31 23:31:22.559) [warning] [Sensor.cc:189] //sensor/gz_frame_id is deprecated. Please use //sensor/frame_id instead.
+[gz_gui-15] (2026-12-31 23:31:22.572) [info] [Application.cc:756] [GUI] Added plugin [Component inspector] to main window
+[gz_gui-15] (2026-12-31 23:31:22.572) [info] [Application.cc:653] [GUI] Loaded plugin [ComponentInspector] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libComponentInspector.so]
+[gz_server-1] (2026-12-31 23:31:22.581) [warning] [Ogre2RenderTarget.cc:696] Anti-aliasing level of '4' is not supported; valid FSAA levels are: [ 0 ]. Setting to 1
+[gz_gui-15] (2026-12-31 23:31:22.598) [info] [EntityContextMenu.cc:134] [GUI] Currently tracking topic on [/gui/currently_tracked]
+[gz_gui-15] (2026-12-31 23:31:22.735) [warning] [Application.cc:923] [GUI] [QT] QQmlComponent: attempted to load via a relative URL 'qrc:qml/GzCard.qml' in resource file system. This is not fully supported and may not work
+[gz_gui-15] (2026-12-31 23:31:22.806) [info] [Application.cc:756] [GUI] Added plugin [Entity tree] to main window
+[gz_gui-15] (2026-12-31 23:31:22.806) [info] [Application.cc:653] [GUI] Loaded plugin [EntityTree] from path [/opt/ros/lyrical/opt/gz_sim_vendor/lib/gz-sim-10/plugins/gui/libEntityTree.so]
+[gz_gui-15] Warning [Utils.cc:132] [/sdf/model[@name="lifeline_drone"]/link[@name="base_link"]/sensor[@name="front_camera"]/gz_frame_id:<data-string>:L176]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gz_gui-15] Warning [Utils.cc:132] [/sdf/model[@name="lifeline_drone"]/link[@name="base_link"]/sensor[@name="front_sonar"]/gz_frame_id:<data-string>:L204]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gz_gui-15] Warning [Utils.cc:132] [/sdf/model[@name="lifeline_drone"]/link[@name="base_link"]/sensor[@name="front_camera"]/gz_frame_id:<data-string>:L176]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gz_gui-15] Warning [Utils.cc:132] [/sdf/model[@name="lifeline_drone"]/link[@name="base_link"]/sensor[@name="front_sonar"]/gz_frame_id:<data-string>:L204]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[parameter_bridge-14] [INFO] [1798785083.929009894] [ros_gz_bridge]: Passing message from ROS ros_gz_interfaces/msg/EntityWrench to Gazebo gz.msgs.EntityWrench (showing msg only once per type)
+[gz_gui-15] (2026-12-31 23:31:24.251) [info] [RenderEngineManager.cc:513] [GUI] Loading plugin [gz-rendering-ogre2]
+[gz_gui-15] MESA-EGL: warning: failed to open /dev/dri/renderD128: Permission denied
+[gz_gui-15] MESA-EGL: warning: failed to open /dev/dri/renderD128: Permission denied
+[gz_gui-15] MESA-EGL: warning: failed to open /dev/dri/card0: Permission denied
+[gz_gui-15] (2026-12-31 23:31:26.839) [warning] [Ogre2RenderTarget.cc:696] [GUI] Anti-aliasing level of '8' is not supported; valid FSAA levels are: [ 0 ]. Setting to 1
+[gz_gui-15] (2026-12-31 23:31:27.914) [info] [CameraTracking.cc:204] [GUI] Move to service on [/gui/move_to]
+[gz_gui-15] (2026-12-31 23:31:27.914) [info] [CameraTracking.cc:211] [GUI] Tracking topic on [/gui/track]
+[gz_gui-15] (2026-12-31 23:31:27.914) [info] [CameraTracking.cc:218] [GUI] Tracking status topic on [/gui/currently_tracked]
+[gz_gui-15] (2026-12-31 23:31:27.915) [info] [CameraTracking.cc:226] [GUI] Move to pose service on [/gui/move_to/pose]
+[gz_gui-15] (2026-12-31 23:31:27.915) [info] [CameraTracking.cc:233] [GUI] Camera pose topic advertised on [/gui/camera/pose]

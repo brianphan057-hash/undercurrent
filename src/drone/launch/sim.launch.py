@@ -302,6 +302,7 @@ def _build_sim_actions(context):
             "dangling_length_m": dangling_length_m,
             "tether_radius": tether_radius,
             "spawn_buoy_entity": "false",
+            "allow_synthetic_stub": "false",
             "view_sensors": view_sensors,
         }.items(),
     )
