@@ -22,6 +22,7 @@ def _build_nodes(context):
     detachable_tether = LaunchConfiguration("detachable_tether").perform(context).strip().lower()
     tether_length_m = LaunchConfiguration("tether_length_m").perform(context)
     dangling_length_m = LaunchConfiguration("dangling_length_m").perform(context)
+    tether_radius = LaunchConfiguration("tether_radius").perform(context)
     enable_autonomy = LaunchConfiguration("enable_autonomy").perform(context).strip().lower()
     enable_perception = LaunchConfiguration("enable_perception").perform(context).strip().lower()
     spawn_buoy_entity = LaunchConfiguration("spawn_buoy_entity").perform(context).strip().lower() == "true"
@@ -54,6 +55,27 @@ def _build_nodes(context):
         value_type=str,
     )
 
+    buoy_rviz_description = ParameterValue(
+        Command([
+            FindExecutable(name="xacro"),
+            " ",
+            PathJoinSubstitution([FindPackageShare("drone"), "urdf", "buoy_tether.urdf.xacro"]),
+            " include_tether:=",
+            include_tether,
+            " tether_attached:=",
+            tether_attached,
+            " tether_length_m:=",
+            tether_length_m,
+            " dangling_length_m:=",
+            dangling_length_m,
+            " tether_radius:=",
+            tether_radius,
+        ]),
+        value_type=str,
+    )
+
+    rviz_config = PathJoinSubstitution([FindPackageShare("drone"), "rviz", "drone_sim.rviz"])
+
     sim_param = {"use_sim_time": use_sim_time}
 
     nodes = [
@@ -62,6 +84,26 @@ def _build_nodes(context):
             executable="robot_state_publisher",
             output="screen",
             parameters=[{"robot_description": robot_description, **sim_param}],
+        ),
+        Node(
+            package="robot_state_publisher",
+            executable="robot_state_publisher",
+            name="buoy_state_publisher",
+            output="screen",
+            parameters=[{"robot_description": buoy_rviz_description, **sim_param}],
+            remappings=[
+                ("robot_description", "/buoy/robot_description"),
+                ("joint_states", "/buoy/joint_states"),
+            ],
+        ),
+        Node(
+            package="rviz2",
+            executable="rviz2",
+            name="rviz2",
+            output="screen",
+            arguments=["-d", rviz_config],
+            parameters=[sim_param],
+            condition=IfCondition(LaunchConfiguration("use_rviz")),
         ),
         Node(
             package="drone",
@@ -155,7 +197,7 @@ def _build_nodes(context):
                 "buoy_link_name": buoy_link_name,
                 "drone_link_name": drone_link_name,
                 "rest_length_m": float(tether_length_m),
-                "publish_tf": use_sim_time,
+                "publish_tf": True,
                 "update_cable_visual": False,
                 "enable_software_tether_wrench": False,
                 **sim_param,
@@ -206,11 +248,13 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("tether_attached", default_value="auto"),
         DeclareLaunchArgument("tether_length_m", default_value="1.335"),
         DeclareLaunchArgument("dangling_length_m", default_value="1.0"),
+        DeclareLaunchArgument("tether_radius", default_value="0.018"),
         DeclareLaunchArgument("initial_tether_state", default_value="AUTO"),
         DeclareLaunchArgument("power_source", default_value="AUTO"),
         DeclareLaunchArgument("enable_autonomy", default_value="true"),
         DeclareLaunchArgument("enable_perception", default_value="true"),
         DeclareLaunchArgument("view_sensors", default_value="false"),
+        DeclareLaunchArgument("use_rviz", default_value="false"),
         DeclareLaunchArgument("spawn_buoy_entity", default_value="false"),
         DeclareLaunchArgument("buoy_entity_name", default_value="buoy_tether"),
         DeclareLaunchArgument("buoy_link_name", default_value="buoy_tether::buoy_link"),

@@ -17,7 +17,6 @@ from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -297,7 +296,11 @@ def _build_sim_actions(context):
             "buoy_entity_name": buoy_name,
             "buoy_link_name": buoy_link_name,
             "drone_link_name": drone_link_name,
+            "include_tether": include_tether,
+            "tether_attached": tether_attached,
             "tether_length_m": tether_length_m,
+            "dangling_length_m": dangling_length_m,
+            "tether_radius": tether_radius,
             "spawn_buoy_entity": "false",
             "view_sensors": view_sensors,
         }.items(),
@@ -394,22 +397,6 @@ def _build_sim_actions(context):
     with open(buoy_urdf_path, "w", encoding="utf-8") as handle:
         handle.write(proc.stdout)
     print(f"[sim.launch.py] Wrote buoy URDF to {buoy_urdf_path} ({len(proc.stdout)} bytes)")
-
-    buoy_state_publisher = Node(
-        package="robot_state_publisher",
-        executable="robot_state_publisher",
-        name="buoy_state_publisher",
-        output="screen",
-        parameters=[{
-            "robot_description": ParameterValue(proc.stdout, value_type=str),
-            "use_sim_time": True,
-        }],
-        remappings=[
-            ("robot_description", "/buoy/robot_description"),
-            ("joint_states", "/buoy/joint_states"),
-        ],
-    )
-    actions.append(buoy_state_publisher)
 
     spawn_buoy_node = Node(
         package="ros_gz_sim",

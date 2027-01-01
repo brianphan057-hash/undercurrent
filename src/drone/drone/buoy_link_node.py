@@ -317,9 +317,10 @@ class BuoyLinkNode(Node):
         buoy_pose = self._poses.get(self._buoy_entity)
         drone_pose = self._poses.get(self._drone_entity)
 
+        d_pose = drone_pose if drone_pose is not None else (0.0, 0.0, -1.5, 0.0, 0.0, 0.0, 1.0, 0.0)
+        b_pose = buoy_pose if buoy_pose is not None else (-0.12, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+
         if self._tf_broadcaster is not None:
-            d_pose = drone_pose if drone_pose is not None else (0.0, 0.0, -1.5, 0.0, 0.0, 0.0, 1.0, 0.0)
-            b_pose = buoy_pose if buoy_pose is not None else (-0.12, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
             tfs = []
             for child_frame, pose in (
                 (self._drone_tf_frame, d_pose),
@@ -339,38 +340,41 @@ class BuoyLinkNode(Node):
                 tfs.append(tf)
             self._tf_broadcaster.sendTransform(tfs)
 
-        if buoy_pose is not None:
-            q_buoy = (buoy_pose[3], buoy_pose[4], buoy_pose[5], buoy_pose[6])
-            r_buoy_world = _quat_rotate(q_buoy, self._buoy_outlet_offset)
-            p_buoy = (
-                buoy_pose[0] + r_buoy_world[0],
-                buoy_pose[1] + r_buoy_world[1],
-                buoy_pose[2] + r_buoy_world[2],
-            )
-            self._publish_reach_ring(p_buoy)
+        q_buoy = (b_pose[3], b_pose[4], b_pose[5], b_pose[6])
+        r_buoy_world = _quat_rotate(q_buoy, self._buoy_outlet_offset)
+        p_buoy = (
+            b_pose[0] + r_buoy_world[0],
+            b_pose[1] + r_buoy_world[1],
+            b_pose[2] + r_buoy_world[2],
+        )
+        self._publish_reach_ring(p_buoy)
 
-            rx, ry = 0.0, 0.0
-            if self.tether_state == "ATTACHED" and drone_pose is not None:
-                q_drone = (drone_pose[3], drone_pose[4], drone_pose[5], drone_pose[6])
-                r_drone_world = _quat_rotate(q_drone, self._drone_port_offset)
-                p_drone = (
-                    drone_pose[0] + r_drone_world[0],
-                    drone_pose[1] + r_drone_world[1],
-                    drone_pose[2] + r_drone_world[2],
-                )
-                vw = (p_drone[0] - p_buoy[0], p_drone[1] - p_buoy[1], p_drone[2] - p_buoy[2])
-                dist = math.sqrt(vw[0] * vw[0] + vw[1] * vw[1] + vw[2] * vw[2])
-                if dist > 1e-4:
-                    q_inv = (-q_buoy[0], -q_buoy[1], -q_buoy[2], q_buoy[3])
-                    ul = _quat_rotate(q_inv, (vw[0] / dist, vw[1] / dist, vw[2] / dist))
-                    ry = max(-1.2, min(1.2, math.asin(max(-1.0, min(1.0, -ul[0])))))
-                    rx = max(-1.2, min(1.2, math.atan2(ul[1], max(-ul[2], 1e-4))))
+        q_drone = (d_pose[3], d_pose[4], d_pose[5], d_pose[6])
+        r_drone_world = _quat_rotate(q_drone, self._drone_port_offset)
+        p_drone = (
+            d_pose[0] + r_drone_world[0],
+            d_pose[1] + r_drone_world[1],
+            d_pose[2] + r_drone_world[2],
+        )
 
-            js = JointState()
-            js.header.stamp = stamp
-            js.name = ["buoy_tether_rx_joint", "buoy_tether_ry_joint"]
-            js.position = [rx, ry]
-            self.buoy_joint_pub.publish(js)
+        rx, ry = 0.0, 0.0
+        if self.tether_state == "ATTACHED":
+            vw = (p_drone[0] - p_buoy[0], p_drone[1] - p_buoy[1], p_drone[2] - p_buoy[2])
+            dist = math.sqrt(vw[0] * vw[0] + vw[1] * vw[1] + vw[2] * vw[2])
+            if dist > 1e-4:
+                q_inv = (-q_buoy[0], -q_buoy[1], -q_buoy[2], q_buoy[3])
+                ul = _quat_rotate(q_inv, (vw[0] / dist, vw[1] / dist, vw[2] / dist))
+                ry = max(-1.2, min(1.2, math.asin(max(-1.0, min(1.0, -ul[0])))))
+                rx = max(-1.2, min(1.2, math.atan2(ul[1], max(-ul[2], 1e-4))))
+
+        js = JointState()
+        js.header.stamp = stamp
+        js.name = ["buoy_tether_rx_joint", "buoy_tether_ry_joint"]
+        js.position = [rx, ry]
+        self.buoy_joint_pub.publish(js)
+
+        if buoy_pose is None or drone_pose is None:
+            self._publish_cable_marker(p_buoy, p_drone)
 
     def _sync_cable_visual(
         self,
