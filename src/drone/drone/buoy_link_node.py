@@ -1,5 +1,6 @@
 import math
 import subprocess
+import time
 import rclpy
 from geometry_msgs.msg import Point, TransformStamped, WrenchStamped
 from rclpy.node import Node
@@ -157,7 +158,7 @@ class BuoyLinkNode(Node):
         self.marker_pub = self.create_publisher(Marker, "/tether/cable_marker", 10)
         self.buoy_joint_pub = self.create_publisher(JointState, "/buoy/joint_states", 10)
         self._tf_broadcaster = TransformBroadcaster(self) if self._publish_tf else None
-        self._last_tf_pub_s = 0.0
+        self._last_tf_pub_mono = 0.0
 
         self.create_timer(1.0 / gps_rate_hz, self._poll_buoy_gps)
         self.create_timer(0.2, self._tick_status)
@@ -306,44 +307,37 @@ class BuoyLinkNode(Node):
         self.marker_pub.publish(ring)
 
     def _publish_rviz_state(self, now_s: float) -> None:
-        if now_s - self._last_tf_pub_s < 0.03:
+        _ = now_s
+        mono = time.monotonic()
+        if mono - self._last_tf_pub_mono < 0.03:
             return
-        self._last_tf_pub_s = now_s
+        self._last_tf_pub_mono = mono
         stamp = self.get_clock().now().to_msg()
 
         buoy_pose = self._poses.get(self._buoy_entity)
         drone_pose = self._poses.get(self._drone_entity)
 
         if self._tf_broadcaster is not None:
+            d_pose = drone_pose if drone_pose is not None else (0.0, 0.0, -1.5, 0.0, 0.0, 0.0, 1.0, 0.0)
+            b_pose = buoy_pose if buoy_pose is not None else (-0.12, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
             tfs = []
-            if drone_pose is not None:
+            for child_frame, pose in (
+                (self._drone_tf_frame, d_pose),
+                (self._buoy_tf_frame, b_pose),
+            ):
                 tf = TransformStamped()
                 tf.header.stamp = stamp
                 tf.header.frame_id = self._world_frame_id
-                tf.child_frame_id = self._drone_tf_frame
-                tf.transform.translation.x = drone_pose[0]
-                tf.transform.translation.y = drone_pose[1]
-                tf.transform.translation.z = drone_pose[2]
-                tf.transform.rotation.x = drone_pose[3]
-                tf.transform.rotation.y = drone_pose[4]
-                tf.transform.rotation.z = drone_pose[5]
-                tf.transform.rotation.w = drone_pose[6]
+                tf.child_frame_id = child_frame
+                tf.transform.translation.x = pose[0]
+                tf.transform.translation.y = pose[1]
+                tf.transform.translation.z = pose[2]
+                tf.transform.rotation.x = pose[3]
+                tf.transform.rotation.y = pose[4]
+                tf.transform.rotation.z = pose[5]
+                tf.transform.rotation.w = pose[6]
                 tfs.append(tf)
-            if buoy_pose is not None:
-                tf = TransformStamped()
-                tf.header.stamp = stamp
-                tf.header.frame_id = self._world_frame_id
-                tf.child_frame_id = self._buoy_tf_frame
-                tf.transform.translation.x = buoy_pose[0]
-                tf.transform.translation.y = buoy_pose[1]
-                tf.transform.translation.z = buoy_pose[2]
-                tf.transform.rotation.x = buoy_pose[3]
-                tf.transform.rotation.y = buoy_pose[4]
-                tf.transform.rotation.z = buoy_pose[5]
-                tf.transform.rotation.w = buoy_pose[6]
-                tfs.append(tf)
-            if tfs:
-                self._tf_broadcaster.sendTransform(tfs)
+            self._tf_broadcaster.sendTransform(tfs)
 
         if buoy_pose is not None:
             q_buoy = (buoy_pose[3], buoy_pose[4], buoy_pose[5], buoy_pose[6])
