@@ -155,10 +155,11 @@ class BuoyLinkNode(Node):
         self.status_pub = self.create_publisher(String, "/buoy/status", latch_qos)
         self.wrench_pub = self.create_publisher(EntityWrench, self._wrench_topic, 20)
         self.tension_pub = self.create_publisher(Float64, "/tether/tension_n", 10)
-        self.marker_pub = self.create_publisher(Marker, "/tether/cable_marker", 10)
+        self.marker_pub = self.create_publisher(Marker, "/tether/cable_marker", 20)
         self.buoy_joint_pub = self.create_publisher(JointState, "/buoy/joint_states", 10)
         self._tf_broadcaster = TransformBroadcaster(self) if self._publish_tf else None
         self._last_tf_pub_mono = 0.0
+        self._last_tank_pub_mono = 0.0
 
         self.create_timer(1.0 / gps_rate_hz, self._poll_buoy_gps)
         self.create_timer(0.2, self._tick_status)
@@ -306,6 +307,32 @@ class BuoyLinkNode(Node):
         ]
         self.marker_pub.publish(ring)
 
+    def _publish_tank_markers(self, stamp) -> None:
+        # Exact dimensions from worlds/tank_test.sdf (12m x 8m, floor z=-4.0, surface z=0.0)
+        parts = [
+            (10, (0.0, 0.0, -4.0), (12.0, 8.0, 0.2), (0.08, 0.28, 0.38, 0.85)),   # floor
+            (11, (0.0, 4.0, -2.0), (12.0, 0.2, 4.2), (0.14, 0.42, 0.56, 0.22)),   # wall_north
+            (12, (0.0, -4.0, -2.0), (12.0, 0.2, 4.2), (0.14, 0.42, 0.56, 0.22)),  # wall_south
+            (13, (6.0, 0.0, -2.0), (0.2, 8.0, 4.2), (0.14, 0.42, 0.56, 0.22)),    # wall_east
+            (14, (-6.0, 0.0, -2.0), (0.2, 8.0, 4.2), (0.14, 0.42, 0.56, 0.22)),   # wall_west
+            (15, (0.0, 0.0, 0.0), (12.0, 8.0, 0.02), (0.20, 0.70, 0.90, 0.12)),   # water surface
+        ]
+        for mid, pos, size, rgba in parts:
+            m = Marker()
+            m.header.stamp = stamp
+            m.header.frame_id = self._world_frame_id
+            m.ns = "test_tank"
+            m.id = mid
+            m.type = Marker.CUBE
+            m.action = Marker.ADD
+            m.pose.position = Point(x=pos[0], y=pos[1], z=pos[2])
+            m.pose.orientation.w = 1.0
+            m.scale.x = size[0]
+            m.scale.y = size[1]
+            m.scale.z = size[2]
+            m.color.r, m.color.g, m.color.b, m.color.a = rgba
+            self.marker_pub.publish(m)
+
     def _publish_rviz_state(self, now_s: float) -> None:
         _ = now_s
         mono = time.monotonic()
@@ -313,6 +340,10 @@ class BuoyLinkNode(Node):
             return
         self._last_tf_pub_mono = mono
         stamp = self.get_clock().now().to_msg()
+
+        if mono - self._last_tank_pub_mono >= 1.0:
+            self._last_tank_pub_mono = mono
+            self._publish_tank_markers(stamp)
 
         buoy_pose = self._poses.get(self._buoy_entity)
         drone_pose = self._poses.get(self._drone_entity)
