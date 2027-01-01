@@ -5,7 +5,13 @@ import rclpy
 from geometry_msgs.msg import Point, TransformStamped, WrenchStamped
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
-from ros_gz_interfaces.msg import Entity, EntityWrench
+try:
+    from ros_gz_interfaces.msg import Entity, EntityWrench
+    _HAS_GZ_INTERFACES = True
+except ImportError:
+    Entity = None  # type: ignore[assignment]
+    EntityWrench = None  # type: ignore[assignment]
+    _HAS_GZ_INTERFACES = False
 from sensor_msgs.msg import Image, JointState, NavSatFix, NavSatStatus, Range
 from std_msgs.msg import Bool, Float64, String
 from tf2_msgs.msg import TFMessage
@@ -153,7 +159,11 @@ class BuoyLinkNode(Node):
         self.gps_pub = self.create_publisher(NavSatFix, "/buoy/gps/fix", 10)
         self.relay_ok_pub = self.create_publisher(Bool, "/buoy/relay/active", 10)
         self.status_pub = self.create_publisher(String, "/buoy/status", latch_qos)
-        self.wrench_pub = self.create_publisher(EntityWrench, self._wrench_topic, 20)
+        self.wrench_pub = (
+            self.create_publisher(EntityWrench, self._wrench_topic, 20)
+            if _HAS_GZ_INTERFACES
+            else None
+        )
         self.tension_pub = self.create_publisher(Float64, "/tether/tension_n", 10)
         self.marker_pub = self.create_publisher(Marker, "/tether/cable_marker", 20)
         self.buoy_joint_pub = self.create_publisher(JointState, "/buoy/joint_states", 10)
@@ -229,6 +239,8 @@ class BuoyLinkNode(Node):
         force: tuple[float, float, float],
         torque: tuple[float, float, float] = (0.0, 0.0, 0.0),
     ) -> None:
+        if not _HAS_GZ_INTERFACES or self.wrench_pub is None:
+            return
         msg = EntityWrench()
         msg.header.stamp = self.get_clock().now().to_msg()
         gz_id = self._entity_ids.get(entity_key)
